@@ -1,7 +1,7 @@
 import { ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useSearch } from "wouter";
-import { Goal, Menu, X, Globe, Moon, Sun, ArrowRight } from "lucide-react";
+import { Goal, Menu, X, Globe, Moon, Sun } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { useContent } from "@/hooks/useContent";
@@ -238,12 +238,6 @@ gtag('config', '${gaMeasurementId}');`;
     return label?.[currentLang] || label?.en || "";
   };
   const worldCupHref = `~${withLocalePath("/world-cup-prediction", currentLang)}`;
-  const blackFridayBanner = {
-    en: { message: "Black Friday · Up to 25% off", link: "Shop now" },
-    fa: { message: "جمعه سیاه · تا ۲۵٪ تخفیف", link: "مشاهده پیشنهاد" },
-    ps: { message: "توره جمعه · تر ۲۵٪ تخفیف", link: "وړاندیز وګورئ" },
-  }[currentLang];
-
   return (
     <div
       className={cn(
@@ -251,45 +245,13 @@ gtag('config', '${gaMeasurementId}');`;
         isRTL ? "font-vazir" : "font-poppins"
       )}
     >
-      <div
-        className={cn(
-          "relative z-[60] border-b",
-          isBlackFridayDark
-            ? "border-white/10 bg-[#171717] text-white"
-            : isBlackFriday
-              ? "border-[#de1020]/15 bg-[#fff8f5] text-foreground"
-              : "border-primary/20 bg-primary text-primary-foreground"
-        )}
-      >
-        <div className="container flex h-10 items-center justify-center gap-3 px-3 text-xs font-medium sm:text-sm">
-          <span className="whitespace-nowrap">{blackFridayBanner.message}</span>
-          <Link
-            href="/black-friday"
-            className={cn(
-              "inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold transition-colors",
-              isBlackFridayDark
-                ? "text-[#ff6971] hover:text-white"
-                : isBlackFriday
-                  ? "text-primary hover:opacity-80"
-                : "underline underline-offset-2 hover:opacity-80"
-            )}
-          >
-            {blackFridayBanner.link}
-            <ArrowRight
-              aria-hidden="true"
-              className={cn("h-3.5 w-3.5", isRTL && "rotate-180")}
-            />
-          </Link>
-        </div>
-      </div>
-
       {/* Header */}
       <header
         className={cn(
           isBlackFriday
             ? "relative translate-y-0 delay-150"
             : isHome && !isScrolled
-            ? "absolute top-10 translate-y-2"
+            ? "absolute top-0 translate-y-2"
             : "sticky top-0 translate-y-0 delay-150",
           "z-50 w-full transition-[transform,background-color,border-color,box-shadow] duration-300 ease-out will-change-transform",
           isBlackFridayDark
