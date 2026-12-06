@@ -5,6 +5,7 @@ import type React from "react";
 import Root from "./Root";
 import { createAppQueryClient } from "./queryClient";
 import i18n from "./lib/i18n";
+import { yaldaCampaignCopy } from "./blackfriday/redesign/data/yaldaCampaign";
 import {
   SUPPORTED_LOCALES,
   localeDirection,
@@ -192,6 +193,14 @@ function buildHeadTags(
   let publishedTime = "";
   let modifiedTime = "";
 
+  if (unlocalizedPath === "/yalda") {
+    const yalda = yaldaCampaignCopy[lang as keyof typeof yaldaCampaignCopy] || yaldaCampaignCopy.en;
+    title = yalda.title;
+    description = yalda.description;
+    image = "/images/yalda-hero-web.webp";
+    type = "website";
+  }
+
   if (unlocalizedPath === "/" && homepage) {
     image =
       homepage.seo?.image_url ||
@@ -290,6 +299,8 @@ function buildHeadTags(
   );
 
   const tags = [
+    `<meta name="robots" content="index,follow,max-image-preview:large" />`,
+    `<meta name="theme-color" content="#fff8ee" />`,
     `<meta name="description" content="${escapedDescription}" />`,
     `<link rel="canonical" href="${escapedCanonical}" />`,
     `<meta property="og:title" content="${escapedTitle}" />`,

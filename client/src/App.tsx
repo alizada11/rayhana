@@ -1,5 +1,6 @@
 import { Suspense, lazy } from "react";
 import BlackFridayPage from "./pages/BlackFridayPage";
+import YaldaPage from "./pages/YaldaPage";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Redirect, Route, Router as WouterRouter, Switch } from "wouter";
 import { useEffect } from "react";
@@ -58,6 +59,12 @@ function PublicRoutes() {
         <Route path="/black-friday">
           <Layout>
             <BlackFridayPage />
+          </Layout>
+        </Route>
+
+        <Route path="/yalda">
+          <Layout>
+            <YaldaPage />
           </Layout>
         </Route>
 

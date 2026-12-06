@@ -18,6 +18,7 @@ import {
   directTemplate,
   getDirectActionLabel,
   getDirectStoreUrl,
+  getYaldaDirectStoreUrl,
 } from "@/blackfriday/redesign/data/directStores";
 import type { Copy } from "./BuyingDialog";
 import DirectMarketFlag from "./DirectMarketFlag";
@@ -29,6 +30,7 @@ export default function DirectStoreLinks({
   product,
   onProductChange,
   onMarketChange,
+  campaign = "black-friday",
 }: {
   language: Language;
   copy: Copy;
@@ -36,6 +38,7 @@ export default function DirectStoreLinks({
   product: ProductId;
   onProductChange: (product: ProductId) => void;
   onMarketChange: (market: DirectMarketId) => void;
+  campaign?: "black-friday" | "yalda";
 }) {
   const id = useId();
   const featuredHeading = useRef<HTMLDivElement>(null);
@@ -75,7 +78,9 @@ export default function DirectStoreLinks({
     requestAnimationFrame(() => featuredHeading.current?.focus());
   }
   function renderDestination(market: DirectMarketId, featured = false) {
-    const url = getDirectStoreUrl(product, market);
+    const url = campaign === "yalda"
+      ? getYaldaDirectStoreUrl(product, market)
+      : getDirectStoreUrl(product, market);
     const unavailable = product === "mandoline" && market === "AF";
     const store = getDirectMarket(market)!;
     const name = getDirectMarketLabel(market, language);
@@ -133,7 +138,7 @@ export default function DirectStoreLinks({
             rel="noopener noreferrer"
             aria-describedby={guidanceId}
           >
-            {getDirectActionLabel(language, product, market)}
+            {getDirectActionLabel(language, product, market, campaign)}
             <ArrowUpRight size={20} aria-hidden="true" />
           </a>
         ) : unavailable ? (

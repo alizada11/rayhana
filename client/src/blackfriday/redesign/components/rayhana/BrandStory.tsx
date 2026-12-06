@@ -6,11 +6,13 @@ import { media, type Language } from "@/blackfriday/redesign/data/catalog";
 export default function BrandStory({
   language,
   imageAlt,
+  storyCopy,
 }: {
   language: Language;
   imageAlt: string;
+  storyCopy?: typeof brandStoryCopy[Language];
 }) {
-  const c = brandStoryCopy[language];
+  const c = storyCopy || brandStoryCopy[language];
   const Arrow = language === "en" ? ArrowRight : ArrowLeft;
   const number = new Intl.NumberFormat(
     language === "en" ? "en" : language === "fa" ? "fa-AF" : "ps-AF"

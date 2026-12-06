@@ -36,6 +36,7 @@ import {
   directStoreCopy,
   getDirectActionLabel,
   getDirectStoreUrl,
+  getYaldaDirectStoreUrl,
 } from "@/blackfriday/redesign/data/directStores";
 import {
   refinedCampaignCopy,
@@ -69,10 +70,14 @@ import { campaignCopy } from "@/blackfriday/redesign/data/campaign";
 import en from "@/blackfriday/redesign/data/en.json";
 import fa from "@/blackfriday/redesign/data/fa.json";
 import ps from "@/blackfriday/redesign/data/ps.json";
+import YaldaHero from "@/blackfriday/redesign/components/rayhana/YaldaHero";
+import YaldaOffers from "@/blackfriday/redesign/components/rayhana/YaldaOffers";
+import { yaldaAssets, yaldaCampaignCopy, yaldaDictionary, yaldaStory } from "@/blackfriday/redesign/data/yaldaCampaign";
 import "../components/rayhana/campaign.css";
 import "../components/rayhana/community.css";
 import "../design-base.css";
 import "../components/rayhana/black-friday.css";
+import "../components/rayhana/yalda-campaign.css";
 import "../components/rayhana/story-testimonials.css";
 import "../components/rayhana/black-friday-hero.css";
 import "../components/rayhana/campaign-continuity.css";
@@ -93,12 +98,15 @@ export function improvedLanguageFromPath(path: string): Language {
 export default function HomeImproved({
   initialLanguage,
   campaignRoute = false,
+  campaign = "black-friday",
   onLanguageChange,
 }: {
   initialLanguage?: Language;
   campaignRoute?: boolean;
+  campaign?: "black-friday" | "yalda";
   onLanguageChange?: (language: Language) => void;
 }) {
+  const isYalda = campaign === "yalda";
   const [language, setLanguage] = useState<Language>(
     initialLanguage ||
       (typeof window === "undefined"
@@ -121,11 +129,49 @@ export default function HomeImproved({
   const [sticky, setSticky] = useState(false);
   const [stickyStoreChanged, setStickyStoreChanged] = useState(false);
   const [status, setStatus] = useState("");
-  const copy = refinedDictionary(dictionaries[language], language);
-  const r = refinedCampaignCopy[language];
+  const y = yaldaCampaignCopy[language];
+  const baseCopy = refinedDictionary(dictionaries[language], language);
+  const copy = isYalda
+    ? {
+        ...yaldaDictionary(baseCopy, language),
+        navStory: y.campaign,
+        faqItems: yaldaDictionary(baseCopy, language).faqItems.map(
+          (item, index) =>
+            index === 5 ? { ...item, q: y.faqQuestion, a: y.faqAnswer } : item
+        ),
+      }
+    : baseCopy;
+  const sectionCopy = isYalda
+    ? {
+        ...copy,
+        potEyebrow: y.potEyebrow,
+        heroSecondary: y.secondary,
+        closingTitle: y.closingTitle,
+        closingBody: y.closingBody,
+        closingSecondary: y.secondary,
+      }
+    : copy;
+  const baseRefinedCopy = refinedCampaignCopy[language];
+  const r = isYalda
+    ? {
+        ...baseRefinedCopy,
+        chooseEyebrow: y.chooseEyebrow,
+        chooseTitle: y.chooseEyebrow,
+        chooseBody: y.offerNote,
+        navChoose: y.chooseEyebrow,
+      }
+    : baseRefinedCopy;
   const m = mandolineSpecCopy[language];
   const direct = directStoreCopy[language];
-  const c = campaignCopy[language];
+  const baseCampaignCopy = campaignCopy[language];
+  const c = isYalda
+    ? {
+        ...baseCampaignCopy,
+        title: y.title,
+        description: y.description,
+        values: baseCampaignCopy.values,
+      }
+    : baseCampaignCopy;
   const offer = blackFridayCopy[language];
   const regional = regionalOfferCopy[language];
   const isAf = market === "AF";
@@ -172,6 +218,49 @@ export default function HomeImproved({
       }
       meta.content = content;
     }
+    if (isYalda) {
+      const socialImage = `${window.location.origin}${yaldaAssets.hero || media.potHero}`;
+      for (const [attribute, name, content] of [
+        ["property", "og:image", socialImage],
+        ["name", "twitter:image", socialImage],
+        ["property", "og:url", `${window.location.origin}${window.location.pathname}`],
+      ] as const) {
+        let meta = document.querySelector<HTMLMetaElement>(`meta[${attribute}="${name}"]`);
+        if (!meta) {
+          meta = document.createElement("meta");
+          meta.setAttribute(attribute, name);
+          document.head.appendChild(meta);
+        }
+        meta.content = content;
+      }
+      let robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+      if (!robots) {
+        robots = document.createElement("meta");
+        robots.name = "robots";
+        document.head.appendChild(robots);
+      }
+      robots.content = "index,follow,max-image-preview:large";
+      let schema = document.querySelector<HTMLScriptElement>('script[data-yalda-schema="true"]');
+      if (!schema) {
+        schema = document.createElement("script");
+        schema.type = "application/ld+json";
+        schema.dataset.yaldaSchema = "true";
+        document.head.appendChild(schema);
+      }
+      schema.textContent = JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        name: c.title,
+        headline: c.title,
+        description: c.description,
+        url: `${window.location.origin}${window.location.pathname}`,
+        image: socialImage,
+        inLanguage: language,
+        isPartOf: { "@type": "WebSite", name: "Rayhana", url: window.location.origin },
+      });
+    } else {
+      document.querySelector('script[data-yalda-schema="true"]')?.remove();
+    }
     let canonical = document.querySelector<HTMLLinkElement>(
       'link[rel="canonical"]'
     );
@@ -181,7 +270,7 @@ export default function HomeImproved({
       document.head.appendChild(canonical);
     }
     canonical.href = `${window.location.origin}${window.location.pathname}`;
-  }, [language, rtl, c.title, c.description]);
+  }, [language, rtl, c.title, c.description, isYalda]);
 
   function changeLanguage(next: Language) {
     setLanguage(next);
@@ -190,7 +279,7 @@ export default function HomeImproved({
       window.history.pushState(
         {},
         "",
-        `/improved/${next}${window.location.hash}`
+        `${isYalda ? "/yalda" : "/improved"}/${next}${window.location.hash}`
       );
   }
   function changeMarket(next: DirectMarketId) {
@@ -210,11 +299,16 @@ export default function HomeImproved({
         ?.focus({ preventScroll: true })
     );
   }
-  const potPurchaseUrl = getDirectStoreUrl("pot", directMarket);
-  const mandolinePurchaseUrl = getDirectStoreUrl("mandoline", directMarket);
-  const currentPurchaseUrl = getDirectStoreUrl(product, directMarket);
+  const campaignStoreUrl = isYalda ? getYaldaDirectStoreUrl : getDirectStoreUrl;
+  const potPurchaseUrl = campaignStoreUrl("pot", directMarket);
+  const currentPurchaseUrl = campaignStoreUrl(product, directMarket);
   const currentStore = getDirectMarket(
     resolveDirectStoreMarket(product, directMarket)
+  );
+  const mandolineStoreMarket = currentStore?.id || directMarket;
+  const mandolinePurchaseUrl = campaignStoreUrl(
+    "mandoline",
+    mandolineStoreMarket
   );
   const currentProductName =
     product === "pot" ? copy.potName : copy.mandolineName;
@@ -224,17 +318,17 @@ export default function HomeImproved({
   }
 
   const navigation = [
-    { href: "#black-friday", label: r.navChoose },
+    { href: isYalda ? "#yalda-stores" : "#black-friday", label: r.navChoose },
     { href: "#pot", label: copy.explorePot },
     { href: "#reviews", label: c.reviewsAction },
     { href: "#faq", label: copy.navFaq },
-    { href: "#story", label: copy.navStory },
+    { href: "#story", label: sectionCopy.navStory },
   ];
   const languageControl = (
     <div className="language-control" role="group" aria-label={copy.language}>
       {languages.map(item => (
         <a
-          href={campaignRoute ? "/black-friday" : `/improved/${item.id}`}
+          href={campaignRoute ? (isYalda ? "/yalda" : "/black-friday") : `/improved/${item.id}`}
           key={item.id}
           lang={item.id}
           aria-current={language === item.id ? "page" : undefined}
@@ -252,7 +346,7 @@ export default function HomeImproved({
 
   return (
     <div
-      className={`rayhana-site campaign-site black-friday-campaign refined-campaign ${sticky ? "has-sticky-store " : ""}${rtl ? "is-rtl" : "is-ltr"}`}
+      className={`rayhana-site campaign-site black-friday-campaign refined-campaign${isYalda ? " yalda-campaign" : ""} ${sticky ? "has-sticky-store " : ""}${rtl ? "is-rtl" : "is-ltr"}`}
       dir={rtl ? "rtl" : "ltr"}
       lang={language}
     >
@@ -260,8 +354,8 @@ export default function HomeImproved({
         {copy.skip}
       </a>
       <div className={`announcement${campaignRoute ? " redesign-chrome-hidden" : ""}`}>
-        <a href="#black-friday">
-          <span>{isAf ? regional.afTitle : copy.announcement}</span>
+        <a href={isYalda ? "#main" : "#black-friday"}>
+          <span>{isYalda ? y.announcement : isAf ? regional.afTitle : copy.announcement}</span>
           <span className="announcement-action">
             {copy.seeOffers}
             <ArrowUpRight size={13} aria-hidden="true" />
@@ -282,7 +376,7 @@ export default function HomeImproved({
               alt="RAYHANA — Roots in Modern Life"
             />
           </a>
-          <nav className="desktop-nav" aria-label={copy.menu}>
+      <nav className="desktop-nav" aria-label={copy.menu}>
             {navigation.map(item => (
               <a key={item.href} href={item.href}>
                 {item.label}
@@ -293,7 +387,7 @@ export default function HomeImproved({
             {languageControl}
             <a
               className="header-market"
-              href="#black-friday"
+              href={isYalda ? "#yalda-stores" : "#black-friday"}
               onClick={() => chooseStores()}
               aria-label={copy.destination}
             >
@@ -340,7 +434,17 @@ export default function HomeImproved({
       </header>
 
       <main id="main">
-        <section className="hero section-shell">
+        {isYalda ? (
+          <YaldaHero
+            language={language}
+            copy={copy}
+            market={market}
+            directMarket={directMarket}
+            onChooseStores={chooseStores}
+            onSelectProduct={setProduct}
+          />
+        ) : (
+          <section className="hero section-shell">
           <div className="hero-copy">
             <div className="campaign-label">
               <span className="red-dot" />
@@ -363,14 +467,14 @@ export default function HomeImproved({
             <div className="hero-actions">
               <a
                 className="button primary hero-button"
-                href={potPurchaseUrl || "#black-friday"}
+                href={potPurchaseUrl || (isYalda ? "#yalda-stores" : "#black-friday")}
                 target={potPurchaseUrl ? "_blank" : undefined}
                 rel={potPurchaseUrl ? "noopener noreferrer" : undefined}
                 onClick={() =>
                   potPurchaseUrl ? setProduct("pot") : chooseStores("pot")
                 }
               >
-                {getDirectActionLabel(language, "pot", directMarket)}
+                {getDirectActionLabel(language, "pot", directMarket, isYalda ? "yalda" : "black-friday")}
                 <Arrow size={20} />
               </a>
               <a
@@ -379,7 +483,7 @@ export default function HomeImproved({
               >
                 {mandolineUnavailable
                   ? copy.exploreMandoline
-                  : copy.heroSecondary}
+                  : sectionCopy.heroSecondary}
                 <Arrow size={16} />
               </a>
             </div>
@@ -439,9 +543,12 @@ export default function HomeImproved({
               setProduct("pot");
             }}
           />
-        </section>
+          </section>
+        )}
 
-        <section className="rp-selection section-shell" id="black-friday">
+        {isYalda && <YaldaOffers language={language} />}
+
+        <section className="rp-selection section-shell" id={isYalda ? "yalda-stores" : "black-friday"}>
           <span id="markets" className="section-anchor" />
           <div className="rp-section-heading">
             <p className="eyebrow">{r.chooseEyebrow}</p>
@@ -455,6 +562,7 @@ export default function HomeImproved({
             copy={copy}
             preference={preference}
             product={product}
+          campaign={isYalda ? "yalda" : "black-friday"}
             onProductChange={setProduct}
             onMarketChange={changeMarket}
           />
@@ -501,7 +609,7 @@ export default function HomeImproved({
             </div>
           </div>
           <div className="product-copy">
-            <p className="eyebrow">{copy.potEyebrow}</p>
+            <p className="eyebrow">{sectionCopy.potEyebrow}</p>
             <h2 className="line-heading font-serif">{c.potIntro}</h2>
             <p className="product-intro">{copy.potBody}</p>
             <div className="feature-list pot-features">
@@ -555,14 +663,14 @@ export default function HomeImproved({
             </div>
             <a
               className="button primary product-buy"
-              href={potPurchaseUrl || "#black-friday"}
+              href={potPurchaseUrl || (isYalda ? "#yalda-stores" : "#black-friday")}
               target={potPurchaseUrl ? "_blank" : undefined}
               rel={potPurchaseUrl ? "noopener noreferrer" : undefined}
               onClick={() =>
                 potPurchaseUrl ? setProduct("pot") : chooseStores("pot")
               }
             >
-              {getDirectActionLabel(language, "pot", directMarket)}
+              {getDirectActionLabel(language, "pot", directMarket, isYalda ? "yalda" : "black-friday")}
               <Arrow size={19} />
             </a>
             <p className="safety-note">
@@ -621,7 +729,7 @@ export default function HomeImproved({
           </div>
           <a
             className="button outline"
-            href="#black-friday"
+            href={isYalda ? "#yalda-stores" : "#black-friday"}
             onClick={() => chooseStores()}
           >
             {direct.primary}
@@ -663,7 +771,7 @@ export default function HomeImproved({
               </a>
             </div>
             <div className="cooking-media">
-              <CookingVideoSlider language={language} copy={c} />
+              <CookingVideoSlider language={language} copy={copy} />
             </div>
           </div>
         </section>
@@ -745,16 +853,21 @@ export default function HomeImproved({
               <div className="product-actions">
                 <a
                   className="button primary"
-                  href={mandolinePurchaseUrl || "#black-friday"}
+                  href={mandolinePurchaseUrl || (isYalda ? "#yalda-stores" : "#black-friday")}
                   target={mandolinePurchaseUrl ? "_blank" : undefined}
                   rel={mandolinePurchaseUrl ? "noopener noreferrer" : undefined}
-                  onClick={() =>
-                    mandolinePurchaseUrl
-                      ? setProduct("mandoline")
-                      : chooseStores("mandoline")
-                  }
+                  onClick={() => {
+                    if (!mandolinePurchaseUrl) {
+                      chooseStores("mandoline");
+                      return;
+                    }
+                    setProduct("mandoline");
+                    if (mandolineStoreMarket) {
+                      preference.chooseMarket(mandolineStoreMarket);
+                    }
+                  }}
                 >
-                  {getDirectActionLabel(language, "mandoline", directMarket)}
+                  {getDirectActionLabel(language, "mandoline", mandolineStoreMarket, isYalda ? "yalda" : "black-friday")}
                   <Arrow size={18} />
                 </a>
                 <a
@@ -851,7 +964,7 @@ export default function HomeImproved({
             </a>
           </div>
           <Accordion.Root className="faq-list" type="single" collapsible>
-            {copy.faqItems.map((item, index) => (
+            {sectionCopy.faqItems.map((item, index) => (
               <Accordion.Item
                 className="faq-item"
                 key={index}
@@ -875,7 +988,7 @@ export default function HomeImproved({
             ))}
           </Accordion.Root>
         </section>
-        <BrandStory language={language} imageAlt={alt.story} />
+        <BrandStory language={language} imageAlt={alt.story} storyCopy={isYalda ? yaldaStory(language) : undefined} />
         <div className="values-ribbon">
           {c.values.map((value, index) => (
             <React.Fragment key={value}>
@@ -924,23 +1037,23 @@ export default function HomeImproved({
         <section className="closing-section">
           <div className="closing-pattern" aria-hidden="true" />
           <p className="eyebrow">RAYHANA KITCHEN APPLIANCE</p>
-          <h2 className="line-heading font-serif">{copy.closingTitle}</h2>
-          <p className="closing-description">{copy.closingBody}</p>
+          <h2 className="line-heading font-serif">{sectionCopy.closingTitle}</h2>
+          <p className="closing-description">{sectionCopy.closingBody}</p>
           <div className="closing-actions">
             <a
               className="button light"
-              href={potPurchaseUrl || "#black-friday"}
+              href={potPurchaseUrl || (isYalda ? "#yalda-stores" : "#black-friday")}
               target={potPurchaseUrl ? "_blank" : undefined}
               rel={potPurchaseUrl ? "noopener noreferrer" : undefined}
               onClick={() =>
                 potPurchaseUrl ? setProduct("pot") : chooseStores("pot")
               }
             >
-              {getDirectActionLabel(language, "pot", directMarket)}
+              {getDirectActionLabel(language, "pot", directMarket, isYalda ? "yalda" : "black-friday")}
               <Arrow size={19} />
             </a>
             <a className="button outline" href="#mandoline">
-              {copy.closingSecondary}
+              {sectionCopy.closingSecondary}
               <Arrow size={19} />
             </a>
           </div>
@@ -1000,7 +1113,7 @@ export default function HomeImproved({
       >
         <a
           className="ds-sticky-store"
-          href="#black-friday"
+          href={isYalda ? "#yalda-stores" : "#black-friday"}
           tabIndex={sticky ? 0 : -1}
           onClick={() => chooseStores()}
         >
@@ -1021,19 +1134,19 @@ export default function HomeImproved({
         <a
           className="button primary ds-sticky-action"
           tabIndex={sticky ? 0 : -1}
-          href={currentPurchaseUrl || "#black-friday"}
+          href={currentPurchaseUrl || (isYalda ? "#yalda-stores" : "#black-friday")}
           target={currentPurchaseUrl ? "_blank" : undefined}
           rel={currentPurchaseUrl ? "noopener noreferrer" : undefined}
           onClick={() => !currentPurchaseUrl && chooseStores()}
         >
-          {getDirectActionLabel(language, product, directMarket)}
+          {getDirectActionLabel(language, product, directMarket, isYalda ? "yalda" : "black-friday")}
           <Arrow size={16} />
         </a>
       </div>
       <span role="status" className="sr-only" aria-live="polite">
         {status}
       </span>
-      <VideoDialog
+        <VideoDialog
         open={videoOpen}
         onOpenChange={setVideoOpen}
         language={language}

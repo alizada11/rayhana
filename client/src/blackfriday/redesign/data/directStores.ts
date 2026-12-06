@@ -270,13 +270,30 @@ export function getDirectStoreUrl(
   return isValidDirectStoreUrl(url, storeMarket) ? url : undefined;
 }
 
+/** Yalda's supplied Australia listings, scoped to that campaign page. */
+export function getYaldaDirectStoreUrl(
+  product: ProductId,
+  market: DirectMarketId | ""
+): string | undefined {
+  if (market === "AU") {
+    const url = product === "pot"
+      ? "https://www.amazon.com.au/dp/B0GDWM1PZV"
+      : "https://www.amazon.com.au/dp/B0HJL5XSS7";
+    return isValidDirectStoreUrl(url, market) ? url : undefined;
+  }
+  return getDirectStoreUrl(product, market);
+}
+
 export function getDirectActionLabel(
   language: Language,
   product: ProductId,
-  market: DirectMarketId | ""
+  market: DirectMarketId | "",
+  campaign: "black-friday" | "yalda" = "black-friday"
 ): string {
   const c = directStoreCopy[language];
-  return getDirectStoreUrl(product, market)
+  return (campaign === "yalda"
+    ? getYaldaDirectStoreUrl(product, market)
+    : getDirectStoreUrl(product, market))
     ? directTemplate(product === "pot" ? c.potAt : c.mandolineAt, {
         store: getDirectMarketLabel(
           resolveDirectStoreMarket(product, market),
