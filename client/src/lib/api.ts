@@ -974,6 +974,139 @@ export const getPublicWorldCupWinners = async () => {
   return data as PublicWorldCupWinners[];
 };
 
+export type YaldaWheelEmailResult = {
+  id: string;
+  email: string;
+  result: string;
+  selectionId: string | null;
+  couponCode: string | null;
+  market: string | null;
+  language: "en" | "fa" | "ps";
+  marketingConsent: boolean;
+  deliveryStatus: "pending" | "sent" | "failed";
+  sentAt: string | null;
+  createdAt: string;
+};
+
+export type YaldaRewardKind =
+  | "pot5"
+  | "mandoline5"
+  | "pot10"
+  | "mandoline10"
+  | "single15"
+  | "combo15"
+  | "pot5Extra";
+
+export type YaldaRewardSelection = {
+  selectionId: string;
+  requestId: string;
+  selectedAt: string;
+  couponId: string;
+  code: string;
+  rewardKind: YaldaRewardKind;
+  market: "US" | "CA" | "AU" | "DE" | "UK";
+  percentOff: number;
+  validUntil: string | null;
+};
+
+export type YaldaRewardCoupon = {
+  id: string;
+  code: string;
+  rewardKind: YaldaRewardKind;
+  market: "US" | "CA" | "AU" | "DE" | "UK";
+  percentOff: number;
+  selectionWeight: number;
+  maxSelections: number | null;
+  selectionCount: number;
+  active: boolean;
+  sample: boolean;
+  validFrom: string | null;
+  validUntil: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export class NoActiveYaldaCouponsError extends Error {
+  constructor() {
+    super("No active Yalda coupons are available");
+    this.name = "NoActiveYaldaCouponsError";
+  }
+}
+
+export type YaldaRewardCouponInput = {
+  code: string;
+  rewardKind: YaldaRewardKind;
+  market: YaldaRewardCoupon["market"];
+  percentOff: number;
+  selectionWeight: number;
+  maxSelections: number | null;
+  active: boolean;
+  validFrom: string | null;
+  validUntil: string | null;
+};
+
+export const getYaldaCouponAvailability = async () => {
+  const { data } = await api.get("/yalda-wheel-email/availability");
+  return data as { available: boolean };
+};
+
+export const requestYaldaRewardSelection = async (requestId: string) => {
+  try {
+    const { data } = await api.post("/yalda-wheel-email/spin", { requestId });
+    return data as YaldaRewardSelection;
+  } catch (error) {
+    const response = (error as { response?: { data?: { code?: string } } })
+      .response;
+    if (response?.data?.code === "NO_ACTIVE_COUPONS")
+      throw new NoActiveYaldaCouponsError();
+    throw error;
+  }
+};
+
+export const getYaldaRewardCouponsAdmin = async () => {
+  const { data } = await api.get("/yalda-wheel-email/admin/coupons");
+  return data as YaldaRewardCoupon[];
+};
+
+export const createYaldaRewardCouponAdmin = async (
+  payload: YaldaRewardCouponInput
+) => {
+  const { data } = await api.post("/yalda-wheel-email/admin/coupons", payload);
+  return data as YaldaRewardCoupon;
+};
+
+export const updateYaldaRewardCouponAdmin = async ({
+  id,
+  ...payload
+}: YaldaRewardCouponInput & { id: string }) => {
+  const { data } = await api.patch(
+    `/yalda-wheel-email/admin/coupons/${id}`,
+    payload
+  );
+  return data as YaldaRewardCoupon;
+};
+
+export const deleteYaldaRewardCouponAdmin = async (id: string) => {
+  const { data } = await api.delete(`/yalda-wheel-email/admin/coupons/${id}`);
+  return data as { deleted: true };
+};
+
+export const deliverYaldaWheelResult = async (payload: {
+  requestId: string;
+  selectionId: string;
+  email: string;
+  language: "en" | "fa" | "ps";
+  marketingConsent: boolean;
+}) => {
+  const { data } = await api.post("/yalda-wheel-email/result", payload);
+  return data as { sent: boolean; alreadySent?: boolean };
+};
+
+export const getYaldaWheelEmailResultsAdmin = async () => {
+  const { data } = await api.get("/yalda-wheel-email/admin/results");
+  return data as YaldaWheelEmailResult[];
+};
+
 export const getWorldCupPredictionsAdmin = async () => {
   const { data } = await api.get("/world-cup-campaign/admin/predictions");
   return data as WorldCupPrediction[];

@@ -1,0 +1,433 @@
+/* Portal content opts into .yalda-campaign; import after the wheel styles.
+   The page header is z-index 30 and the floating buy bar is z-index 40.
+   Only the body scrolls. No root animation delays a fortune → reward handoff. */
+.yalda-campaign.y-experience-dialog {
+  --y-experience-width: 680px;
+  position: fixed;
+  z-index: 120;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0;
+  width: min(var(--y-experience-width), calc(100vw - 24px));
+  max-width: min(var(--y-experience-width), calc(100vw - 24px));
+  min-width: 0;
+  min-height: 0;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff8ee;
+  background: #5b1028;
+  border: 1px solid #c9a45c;
+  border-radius: 22px;
+  box-shadow: 0 24px 80px #21081166;
+  font-family: Poppins, sans-serif;
+  font-size: 14px;
+  line-height: 1.85;
+  text-align: start;
+  overflow-wrap: anywhere;
+  animation: none !important;
+  transition: none !important;
+}
+
+.yalda-campaign.y-experience-dialog--reward {
+  --y-experience-width: 620px;
+}
+
+.yalda-campaign.y-experience-dialog[dir="rtl"] {
+  font-family: Vazirmatn, sans-serif;
+}
+
+.yalda-campaign.y-experience-dialog[lang|="en"] {
+  font-family: Poppins, sans-serif;
+}
+
+.yalda-campaign.y-experience-dialog,
+.yalda-campaign.y-experience-dialog *,
+.yalda-campaign.y-experience-dialog *::before,
+.yalda-campaign.y-experience-dialog *::after {
+  box-sizing: border-box;
+}
+
+.yalda-campaign.y-experience-dialog :is(button, input, textarea, select) {
+  max-width: 100%;
+  min-width: 0;
+  font-family: inherit;
+}
+
+.yalda-campaign.y-experience-dialog :is(button, summary) {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+.yalda-campaign.y-experience-dialog > .y-experience-header {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px 16px;
+  min-width: 0;
+  padding: 18px 24px;
+  color: #5b1028;
+  background: #fff8ee;
+  border-bottom: 1px solid #c9a45c80;
+  text-align: start;
+}
+
+.yalda-campaign.y-experience-dialog .y-experience-title {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  margin: 0;
+  color: #5b1028;
+  font-family: inherit;
+  font-size: clamp(20px, 3.8vw, 26px);
+  font-weight: 800;
+  line-height: 1.6;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+
+.yalda-campaign.y-experience-dialog .y-experience-description {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  margin: 0;
+  color: #6b4a42;
+  font-size: 12px;
+  line-height: 1.85;
+}
+
+.yalda-campaign.y-experience-dialog .y-experience-close {
+  position: static;
+  grid-column: 2;
+  grid-row: 1 / 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: start;
+  gap: 7px;
+  min-width: 48px;
+  min-height: 48px;
+  max-width: 150px;
+  padding: 10px 12px;
+  color: #5b1028;
+  background: #f5e6d4;
+  border: 1px solid #c9a45c;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.7;
+  text-align: center;
+  white-space: normal;
+  opacity: 1;
+  cursor: pointer;
+}
+
+.yalda-campaign.y-experience-dialog .y-experience-close:hover:not(:disabled) {
+  background: #ead7b2;
+}
+
+.yalda-campaign.y-experience-dialog .y-experience-close > svg {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+
+.yalda-campaign.y-experience-dialog .y-experience-close:focus-visible {
+  outline: 3px solid #8f1538;
+  outline-offset: 3px;
+}
+
+.yalda-campaign.y-experience-dialog > .y-experience-body {
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  padding: 24px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #c9a45c #5b1028;
+  scroll-padding-block: 16px;
+}
+
+.yalda-campaign.y-experience-dialog .y-experience-body > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.yalda-campaign.y-experience-dialog .y-experience-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+  min-width: 0;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #c9a45c50;
+}
+
+.yalda-campaign.y-experience-dialog .y-experience-footer > :is(button, a) {
+  flex: 1 1 180px;
+  min-height: 48px;
+  white-space: normal;
+}
+
+/* Room for the original Persian poem even when the surrounding UI is English. */
+.yalda-campaign.y-experience-dialog .y-wheel-result-card {
+  max-width: 100%;
+  padding: 18px;
+  background: #fff8ee08;
+  border-color: #c9a45c70;
+  scroll-margin-block: 12px;
+}
+
+.yalda-campaign.y-experience-dialog .y-wheel-invite-dialog-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.yalda-campaign.y-experience-dialog .y-wheel-invite-dialog-card .y-wheel-label {
+  margin: 0;
+}
+
+.yalda-campaign.y-experience-dialog .y-wheel-invite-dialog-card textarea {
+  width: 100%;
+  min-height: 130px;
+  margin: 0;
+}
+
+.yalda-campaign.y-experience-dialog .y-wheel-invite-dialog-card .y-wheel-result-note {
+  margin: 2px 0 4px;
+}
+
+.yalda-campaign.y-experience-dialog .y-wheel-invite-dialog-card .y-wheel-action {
+  justify-self: end;
+  min-width: 180px;
+  margin: 0;
+}
+
+.yalda-campaign.y-experience-dialog .y-wheel-fortune {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.yalda-campaign.y-experience-dialog .y-wheel-poem {
+  max-width: 100%;
+  margin-block: 18px 12px;
+  padding: 16px 14px;
+  font-family: Vazirmatn, sans-serif;
+  font-size: clamp(16px, 3.5vw, 20px);
+  line-height: 2.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.yalda-campaign.y-experience-dialog .y-wheel-reward-gateway {
+  margin-block: 20px 0;
+  padding-block: 18px 0;
+  border-bottom: 0;
+}
+
+.yalda-campaign.y-experience-dialog .y-wheel-actions {
+  flex-wrap: wrap;
+}
+
+.yalda-campaign.y-experience-dialog .y-wheel-action {
+  white-space: normal;
+}
+
+/* Keep the existing reward component in document order: wheel, then ticket.
+   The dialog supplies the large border; the embedded panel stays unboxed. */
+.yalda-campaign.y-experience-dialog .y-reward-section {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  scroll-margin-top: 16px;
+}
+
+.yalda-campaign.y-experience-dialog .y-reward-panel {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.yalda-campaign.y-experience-dialog .y-reward-figure {
+  max-width: 100%;
+  margin-block: 22px;
+}
+
+.yalda-campaign.y-experience-dialog .y-reward-frame {
+  width: min(100%, 376px);
+  /* Rotating the SVG square must not enlarge the modal's scrollable width. */
+  overflow: hidden;
+  overflow: clip;
+}
+
+.yalda-campaign.y-experience-dialog .y-reward-result {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 15px;
+  scroll-margin-block: 16px;
+}
+
+.yalda-campaign.y-experience-dialog .y-reward-ticket {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin-top: 22px;
+}
+
+.yalda-campaign.y-experience-dialog .y-reward-ticket-head {
+  flex-wrap: wrap;
+}
+
+.yalda-campaign.y-experience-dialog
+  :is(
+    .y-reward-result,
+    .y-wheel-result-card,
+    .y-wheel-action,
+    .y-reward-spin,
+    .y-reward-action,
+    .y-reward-restart
+  ):focus-visible {
+  outline: 3px solid #f2ddb4;
+  outline-offset: 4px;
+}
+
+/* Only the campaign's dedicated secondary launcher is affected on the page. */
+.yalda-campaign .y-wheel-reward-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 18px;
+  color: #fff8ee;
+  background: transparent;
+  border: 1px solid #c9a45c;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.8;
+  text-align: center;
+  white-space: normal;
+  text-decoration: none;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.yalda-campaign .y-wheel-reward-open:hover:not(:disabled) {
+  color: #fff8ee;
+  background: #fff8ee12;
+  border-color: #dfc48e;
+}
+
+.yalda-campaign .y-wheel-reward-open:focus-visible {
+  outline: 3px solid #f2ddb4;
+  outline-offset: 4px;
+}
+
+.yalda-campaign .y-wheel-reward-open:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .yalda-campaign.y-experience-dialog {
+    border-radius: 16px;
+  }
+
+  .yalda-campaign.y-experience-dialog > .y-experience-header {
+    gap: 7px 10px;
+    padding: 12px 14px;
+  }
+
+  .yalda-campaign.y-experience-dialog .y-experience-description {
+    grid-column: 1 / -1;
+  }
+
+  .yalda-campaign.y-experience-dialog .y-experience-close {
+    grid-row: 1;
+    max-width: 122px;
+    padding-inline: 10px;
+    font-size: 11px;
+  }
+
+  .yalda-campaign.y-experience-dialog > .y-experience-body {
+    padding: 18px 14px;
+  }
+
+  .yalda-campaign.y-experience-dialog .y-wheel-result-card {
+    padding: 13px;
+  }
+
+  .yalda-campaign.y-experience-dialog .y-wheel-poem {
+    padding: 12px 10px;
+  }
+
+  .yalda-campaign.y-experience-dialog .y-experience-footer {
+    flex-direction: column;
+  }
+
+  .yalda-campaign.y-experience-dialog .y-experience-footer > :is(button, a) {
+    flex-basis: auto;
+    width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .yalda-campaign.y-experience-dialog .y-wheel-result-card {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .yalda-campaign.y-experience-dialog .y-wheel-result-mark {
+    flex-basis: auto;
+    width: 30px;
+  }
+
+  .yalda-campaign.y-experience-dialog .y-experience-title {
+    font-size: 18px;
+  }
+
+  .yalda-campaign.y-experience-dialog .y-reward-card-actions {
+    flex-direction: column;
+  }
+
+  .yalda-campaign.y-experience-dialog .y-reward-action {
+    flex-basis: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yalda-campaign.y-experience-dialog *,
+  .yalda-campaign.y-experience-dialog *::before,
+  .yalda-campaign.y-experience-dialog *::after,
+  .yalda-campaign .y-wheel-reward-open {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

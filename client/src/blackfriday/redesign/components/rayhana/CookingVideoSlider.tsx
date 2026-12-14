@@ -176,7 +176,7 @@ export default function CookingVideoSlider({
         <div
           className="cooking-slider-dots"
           role="group"
-          aria-label={copy.potVideoLabel}
+          aria-label={potVideoLabel}
         >
           {videos.map((_, index) => (
             <button

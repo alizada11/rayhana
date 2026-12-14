@@ -53,8 +53,14 @@ import ScrollAutoplayVideo from "@/blackfriday/redesign/components/rayhana/Scrol
 import BrandStory from "@/blackfriday/redesign/components/rayhana/BrandStory";
 import Testimonials from "@/blackfriday/redesign/components/rayhana/Testimonials";
 import DirectMarketFlag from "@/blackfriday/redesign/components/rayhana/DirectMarketFlag";
-import { blackFridayCopy, type OfferQuantity } from "@/blackfriday/redesign/data/blackFriday";
-import { isProductUnavailable, regionalOfferCopy } from "@/blackfriday/redesign/data/regionalOffers";
+import {
+  blackFridayCopy,
+  type OfferQuantity,
+} from "@/blackfriday/redesign/data/blackFriday";
+import {
+  isProductUnavailable,
+  regionalOfferCopy,
+} from "@/blackfriday/redesign/data/regionalOffers";
 import useDirectMarketPreference from "@/blackfriday/redesign/hooks/useDirectMarketPreference";
 import { locationCopy } from "@/blackfriday/redesign/data/locationCopy";
 import {
@@ -70,9 +76,14 @@ import { campaignCopy } from "@/blackfriday/redesign/data/campaign";
 import en from "@/blackfriday/redesign/data/en.json";
 import fa from "@/blackfriday/redesign/data/fa.json";
 import ps from "@/blackfriday/redesign/data/ps.json";
-import YaldaHero from "@/blackfriday/redesign/components/rayhana/YaldaHero";
-import YaldaOffers from "@/blackfriday/redesign/components/rayhana/YaldaOffers";
-import { yaldaAssets, yaldaCampaignCopy, yaldaDictionary, yaldaStory } from "@/blackfriday/redesign/data/yaldaCampaign";
+import YaldaHomeWarmHero from "@/blackfriday/redesign/components/rayhana/YaldaHomeWarmHero";
+import {
+  yaldaAssets,
+  yaldaCampaignCopy,
+  type YaldaCampaignCopy,
+  yaldaDictionary,
+  yaldaStory,
+} from "@/blackfriday/redesign/data/yaldaCampaign";
 import "../components/rayhana/campaign.css";
 import "../components/rayhana/community.css";
 import "../design-base.css";
@@ -84,6 +95,14 @@ import "../components/rayhana/campaign-continuity.css";
 import "../components/rayhana/regional-campaign.css";
 import "../components/rayhana/refined-campaign.css";
 import "../components/rayhana/viewport-video.css";
+import "../components/rayhana/yalda-wheel.css";
+import "../components/rayhana/yalda-reward-wheel.css";
+import "../components/rayhana/yalda-experience-dialog.css";
+import "../components/rayhana/yalda-participation.css";
+import "../components/rayhana/yalda-home-warm-sections.css";
+import "../components/rayhana/yalda-home-warm-hero.css";
+import "../components/rayhana/yalda-marketing-flow.css";
+import "../components/rayhana/yalda-email-choice.css";
 import "../components/rayhana/black-friday-hero.css";
 import "../components/rayhana/video-dialog.css";
 import "../components/rayhana/heading-fonts.css";
@@ -129,7 +148,18 @@ export default function HomeImproved({
   const [sticky, setSticky] = useState(false);
   const [stickyStoreChanged, setStickyStoreChanged] = useState(false);
   const [status, setStatus] = useState("");
-  const y = yaldaCampaignCopy[language];
+  const y = yaldaCampaignCopy[language] as YaldaCampaignCopy & {
+    potEyebrow: string;
+    closingEyebrow: string;
+    closingTitle: string;
+    closingBody: string;
+    potCaption: string;
+    qualityIntro: string;
+    storeHeading: string;
+    storeIntro: string;
+    faqWheelQuestion: string;
+    faqWheelAnswer: string;
+  };
   const baseCopy = refinedDictionary(dictionaries[language], language);
   const copy = isYalda
     ? {
@@ -137,7 +167,11 @@ export default function HomeImproved({
         navStory: y.campaign,
         faqItems: yaldaDictionary(baseCopy, language).faqItems.map(
           (item, index) =>
-            index === 5 ? { ...item, q: y.faqQuestion, a: y.faqAnswer } : item
+            index === 5
+              ? { ...item, q: y.faqQuestion, a: y.faqAnswer }
+              : index === 7
+                ? { ...item, q: y.faqWheelQuestion, a: y.faqWheelAnswer }
+                : item
         ),
       }
     : baseCopy;
@@ -145,6 +179,9 @@ export default function HomeImproved({
     ? {
         ...copy,
         potEyebrow: y.potEyebrow,
+        potIntro: y.potCaption,
+        qualityBody: y.qualityIntro,
+        closingEyebrow: y.closingEyebrow,
         heroSecondary: y.secondary,
         closingTitle: y.closingTitle,
         closingBody: y.closingBody,
@@ -156,8 +193,8 @@ export default function HomeImproved({
     ? {
         ...baseRefinedCopy,
         chooseEyebrow: y.chooseEyebrow,
-        chooseTitle: y.chooseEyebrow,
-        chooseBody: y.offerNote,
+        chooseTitle: y.storeHeading,
+        chooseBody: y.storeIntro,
         navChoose: y.chooseEyebrow,
       }
     : baseRefinedCopy;
@@ -223,9 +260,15 @@ export default function HomeImproved({
       for (const [attribute, name, content] of [
         ["property", "og:image", socialImage],
         ["name", "twitter:image", socialImage],
-        ["property", "og:url", `${window.location.origin}${window.location.pathname}`],
+        [
+          "property",
+          "og:url",
+          `${window.location.origin}${window.location.pathname}`,
+        ],
       ] as const) {
-        let meta = document.querySelector<HTMLMetaElement>(`meta[${attribute}="${name}"]`);
+        let meta = document.querySelector<HTMLMetaElement>(
+          `meta[${attribute}="${name}"]`
+        );
         if (!meta) {
           meta = document.createElement("meta");
           meta.setAttribute(attribute, name);
@@ -233,14 +276,18 @@ export default function HomeImproved({
         }
         meta.content = content;
       }
-      let robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+      let robots = document.querySelector<HTMLMetaElement>(
+        'meta[name="robots"]'
+      );
       if (!robots) {
         robots = document.createElement("meta");
         robots.name = "robots";
         document.head.appendChild(robots);
       }
       robots.content = "index,follow,max-image-preview:large";
-      let schema = document.querySelector<HTMLScriptElement>('script[data-yalda-schema="true"]');
+      let schema = document.querySelector<HTMLScriptElement>(
+        'script[data-yalda-schema="true"]'
+      );
       if (!schema) {
         schema = document.createElement("script");
         schema.type = "application/ld+json";
@@ -256,7 +303,11 @@ export default function HomeImproved({
         url: `${window.location.origin}${window.location.pathname}`,
         image: socialImage,
         inLanguage: language,
-        isPartOf: { "@type": "WebSite", name: "Rayhana", url: window.location.origin },
+        isPartOf: {
+          "@type": "WebSite",
+          name: "Rayhana",
+          url: window.location.origin,
+        },
       });
     } else {
       document.querySelector('script[data-yalda-schema="true"]')?.remove();
@@ -328,7 +379,13 @@ export default function HomeImproved({
     <div className="language-control" role="group" aria-label={copy.language}>
       {languages.map(item => (
         <a
-          href={campaignRoute ? (isYalda ? "/yalda" : "/black-friday") : `/improved/${item.id}`}
+          href={
+            campaignRoute
+              ? isYalda
+                ? "/yalda"
+                : "/black-friday"
+              : `/improved/${item.id}`
+          }
           key={item.id}
           lang={item.id}
           aria-current={language === item.id ? "page" : undefined}
@@ -353,16 +410,26 @@ export default function HomeImproved({
       <a className="skip-link" href="#main">
         {copy.skip}
       </a>
-      <div className={`announcement${campaignRoute ? " redesign-chrome-hidden" : ""}`}>
+      <div
+        className={`announcement${campaignRoute ? " redesign-chrome-hidden" : ""}`}
+      >
         <a href={isYalda ? "#main" : "#black-friday"}>
-          <span>{isYalda ? y.announcement : isAf ? regional.afTitle : copy.announcement}</span>
+          <span>
+            {isYalda
+              ? y.announcement
+              : isAf
+                ? regional.afTitle
+                : copy.announcement}
+          </span>
           <span className="announcement-action">
             {copy.seeOffers}
             <ArrowUpRight size={13} aria-hidden="true" />
           </span>
         </a>
       </div>
-      <header className={`site-header${campaignRoute ? " redesign-chrome-hidden" : ""}`}>
+      <header
+        className={`site-header${campaignRoute ? " redesign-chrome-hidden" : ""}`}
+      >
         <div className="header-inner">
           <a
             href={campaignRoute ? "/" : `/improved/${language}`}
@@ -376,7 +443,7 @@ export default function HomeImproved({
               alt="RAYHANA — Roots in Modern Life"
             />
           </a>
-      <nav className="desktop-nav" aria-label={copy.menu}>
+          <nav className="desktop-nav" aria-label={copy.menu}>
             {navigation.map(item => (
               <a key={item.href} href={item.href}>
                 {item.label}
@@ -435,120 +502,130 @@ export default function HomeImproved({
 
       <main id="main">
         {isYalda ? (
-          <YaldaHero
-            language={language}
-            copy={copy}
-            market={market}
-            directMarket={directMarket}
-            onChooseStores={chooseStores}
-            onSelectProduct={setProduct}
-          />
+          <YaldaHomeWarmHero language={language} />
         ) : (
           <section className="hero section-shell">
-          <div className="hero-copy">
-            <div className="campaign-label">
-              <span className="red-dot" />
-              {copy.campaign}
-              <span className="rp-preview">{r.preview}</span>
-              <span className="campaign-year" dir="ltr">
-                2026
-              </span>
-            </div>
-            <h1 className="font-serif">
-              <span>{copy.heroLine1}</span>
-              {copy.heroLine2 && (
-                <span className="red-line">
-                  {isAf ? regional.heroLine2 : copy.heroLine2}
+            <div className="hero-copy">
+              <div className="campaign-label">
+                <span className="red-dot" />
+                {copy.campaign}
+                <span className="rp-preview">{r.preview}</span>
+                <span className="campaign-year" dir="ltr">
+                  2026
                 </span>
-              )}
-            </h1>
-            <p className="hero-eyebrow">{copy.heroEyebrow}</p>
-            <p className="hero-body">{copy.heroBody}</p>
-            <div className="hero-actions">
-              <a
-                className="button primary hero-button"
-                href={potPurchaseUrl || (isYalda ? "#yalda-stores" : "#black-friday")}
-                target={potPurchaseUrl ? "_blank" : undefined}
-                rel={potPurchaseUrl ? "noopener noreferrer" : undefined}
-                onClick={() =>
-                  potPurchaseUrl ? setProduct("pot") : chooseStores("pot")
-                }
-              >
-                {getDirectActionLabel(language, "pot", directMarket, isYalda ? "yalda" : "black-friday")}
-                <Arrow size={20} />
-              </a>
-              <a
-                className="button outline hero-mandoline-button"
-                href="#mandoline"
-              >
-                {mandolineUnavailable
-                  ? copy.exploreMandoline
-                  : sectionCopy.heroSecondary}
-                <Arrow size={16} />
-              </a>
+              </div>
+              <h1 className="font-serif">
+                <span>{copy.heroLine1}</span>
+                {copy.heroLine2 && (
+                  <span className="red-line">
+                    {isAf ? regional.heroLine2 : copy.heroLine2}
+                  </span>
+                )}
+              </h1>
+              <p className="hero-eyebrow">{copy.heroEyebrow}</p>
+              <p className="hero-body">{copy.heroBody}</p>
+              <div className="hero-actions">
+                <a
+                  className="button primary hero-button"
+                  href={
+                    potPurchaseUrl ||
+                    (isYalda ? "#yalda-stores" : "#black-friday")
+                  }
+                  target={potPurchaseUrl ? "_blank" : undefined}
+                  rel={potPurchaseUrl ? "noopener noreferrer" : undefined}
+                  onClick={() =>
+                    potPurchaseUrl ? setProduct("pot") : chooseStores("pot")
+                  }
+                >
+                  {getDirectActionLabel(
+                    language,
+                    "pot",
+                    directMarket,
+                    isYalda ? "yalda" : "black-friday"
+                  )}
+                  <Arrow size={20} />
+                </a>
+                <a
+                  className="button outline hero-mandoline-button"
+                  href="#mandoline"
+                >
+                  {mandolineUnavailable
+                    ? copy.exploreMandoline
+                    : sectionCopy.heroSecondary}
+                  <Arrow size={16} />
+                </a>
+              </div>
+              <div className="rp-hero-trust">
+                <a href="#reviews">
+                  <ShieldCheck size={16} aria-hidden="true" />
+                  <span>
+                    {r.score}
+                    <small>{r.scoreDate}</small>
+                  </span>
+                </a>
+                <a href="#delivery">
+                  <Globe2 size={16} aria-hidden="true" />
+                  <span>{r.storeTrust}</span>
+                </a>
+              </div>
+              <div className="hero-footnote">
+                <span className="tiny-line" />
+                <span>{copy.heroOfferDates}</span>
+              </div>
             </div>
-            <div className="rp-hero-trust">
-              <a href="#reviews">
-                <ShieldCheck size={16} aria-hidden="true" />
-                <span>
-                  {r.score}
-                  <small>{r.scoreDate}</small>
+            <div className="hero-visual">
+              <div className="hero-arch">
+                <div
+                  className="hero-kitchen-backdrop"
+                  aria-hidden="true"
+                  style={{
+                    backgroundImage: `url("${media.heroKitchenScene}")`,
+                  }}
+                />
+                <div className="hero-red-halo" aria-hidden="true" />
+                <img
+                  src={media.potHero}
+                  alt={alt.pot}
+                  fetchPriority="high"
+                  decoding="async"
+                  className="hero-product-image"
+                />
+                <p className="hero-scene-message">{copy.heroSceneMessage}</p>
+              </div>
+              <button
+                className="hero-cooking-peek"
+                onClick={() => openVideo("pot")}
+              >
+                <img
+                  src={media.potDemoPoster}
+                  alt=""
+                  width="150"
+                  height="100"
+                />
+                <span className="hero-peek-play">
+                  <Play size={16} fill="currentColor" />
                 </span>
-              </a>
-              <a href="#delivery">
-                <Globe2 size={16} aria-hidden="true" />
-                <span>{r.storeTrust}</span>
-              </a>
+                <span>{c.potVideoAction}</span>
+              </button>
             </div>
-            <div className="hero-footnote">
-              <span className="tiny-line" />
-              <span>{copy.heroOfferDates}</span>
-            </div>
-          </div>
-          <div className="hero-visual">
-            <div className="hero-arch">
-              <div
-                className="hero-kitchen-backdrop"
-                aria-hidden="true"
-                style={{ backgroundImage: `url("${media.heroKitchenScene}")` }}
-              />
-              <div className="hero-red-halo" aria-hidden="true" />
-              <img
-                src={media.potHero}
-                alt={alt.pot}
-                fetchPriority="high"
-                decoding="async"
-                className="hero-product-image"
-              />
-              <p className="hero-scene-message">{copy.heroSceneMessage}</p>
-            </div>
-            <button
-              className="hero-cooking-peek"
-              onClick={() => openVideo("pot")}
-            >
-              <img src={media.potDemoPoster} alt="" width="150" height="100" />
-              <span className="hero-peek-play">
-                <Play size={16} fill="currentColor" />
-              </span>
-              <span>{c.potVideoAction}</span>
-            </button>
-          </div>
-          <ImprovedHeroOffers
-            language={language}
-            copy={copy}
-            quantity={quantity}
-            market={market}
-            onQuantityChange={next => {
-              setQuantity(next);
-              setProduct("pot");
-            }}
-          />
+            <ImprovedHeroOffers
+              language={language}
+              copy={copy}
+              quantity={quantity}
+              market={market}
+              onQuantityChange={next => {
+                setQuantity(next);
+                setProduct("pot");
+              }}
+            />
           </section>
         )}
 
-        {isYalda && <YaldaOffers language={language} />}
 
-        <section className="rp-selection section-shell" id={isYalda ? "yalda-stores" : "black-friday"}>
+        <section
+          className="rp-selection section-shell"
+          id={isYalda ? "yalda-stores" : "black-friday"}
+        >
           <span id="markets" className="section-anchor" />
           <div className="rp-section-heading">
             <p className="eyebrow">{r.chooseEyebrow}</p>
@@ -562,11 +639,45 @@ export default function HomeImproved({
             copy={copy}
             preference={preference}
             product={product}
-          campaign={isYalda ? "yalda" : "black-friday"}
+            campaign={isYalda ? "yalda" : "black-friday"}
             onProductChange={setProduct}
             onMarketChange={changeMarket}
           />
         </section>
+
+        {isYalda && (
+          <section className="yalda-product-cards section-shell" aria-labelledby="yalda-products-title">
+            <header className="yalda-product-cards-heading">
+              <div>
+                <p className="eyebrow">{language === "fa" ? "برای دسترخوان یلدا" : language === "ps" ? "د یلدا دسترخوان لپاره" : "FOR THE YALDA TABLE"}</p>
+                <h2 id="yalda-products-title">{language === "fa" ? "دو همراه آشنا برای آشپزخانهٔ شما." : language === "ps" ? "ستاسو د پخلنځي دوه اشنا ملګري." : "Two familiar companions for your kitchen."}</h2>
+              </div>
+              <p>{language === "fa" ? "از قابلی مهمانی تا آماده‌کردن سبزی‌ها؛ محصول دلخواهتان را بشناسید و قیمت را در فروشگاه مقصد بررسی کنید." : language === "ps" ? "له مېلمستیا قابلي تر سبزیو چمتو کولو؛ خپل خوښ محصول وپېژنئ او بیه یې په ټاکلي پلورنځي کې وګورئ." : "From a qabili gathering to preparing vegetables, explore each product and check its price at your destination store."}</p>
+            </header>
+            <div className="yalda-product-cards-grid">
+              <article className="yalda-product-card yalda-product-card--pot">
+                <div className="yalda-product-card-art"><img src={media.potHero} alt={alt.pot} loading="lazy" /></div>
+                <div className="yalda-product-card-copy">
+                  <h3>{copy.potName}</h3>
+                  <p>{language === "fa" ? "دیگ قابلی ریحانه؛ برای غذاهایی که بهانهٔ دورهم‌آمدن‌اند، با فرم آشنای دیگ وطنی." : language === "ps" ? "د ریحانې قابلي دېګ؛ د هغو خوړو لپاره چې خلک راټولوي، د اشنا دودیز دېګ په بڼه." : "The Rayhana Qabili Pot, for the meals that bring people together in a familiar Afghan pot."}</p>
+                  <p>{language === "fa" ? "گنجایش‌های ۷، ۹ و ۱۲ لیتر؛ انتخاب رنگ و گنجایش در فروشگاه." : language === "ps" ? "۷، ۹ او ۱۲ لیټره ظرفیتونه؛ رنګ او ظرفیت په پلورنځي کې وټاکئ." : "Available in 7, 9 and 12 litres. Choose colour and capacity at the store."}</p>
+                  <p className="yalda-product-store-note">{language === "fa" ? "قیمت و مدل دلخواهتان را در فروشگاه مقصد ببینید." : language === "ps" ? "بیه او د خوښې موډل مو په ټاکلي پلورنځي کې وګورئ." : "Check the price and your preferred model at your destination store."}</p>
+                  <a className="button primary" href="#yalda-stores" onClick={() => setProduct("pot")}>{language === "fa" ? "دیدن قیمت در فروشگاه" : language === "ps" ? "په پلورنځي کې بیه وګورئ" : "View price at store"}<Arrow size={18} /></a>
+                </div>
+              </article>
+              <article className="yalda-product-card yalda-product-card--mandoline">
+                <div className="yalda-product-card-art"><img src={media.mandolineHero} alt={alt.mandoline[0]} loading="lazy" /></div>
+                <div className="yalda-product-card-copy">
+                  <h3>{copy.mandolineName}</h3>
+                  <p>{language === "fa" ? "ماندولین ریحانه؛ برای آماده‌کردن سبزی‌ها و برش‌های یکدست، پیش از رسیدن مهمان‌ها." : language === "ps" ? "د ریحانې ماندولین؛ د مېلمنو تر راتګ مخکې د سبزیو او یو شان ټوټو چمتو کولو لپاره." : "The Rayhana Mandoline Slicer, for preparing vegetables and even slices before guests arrive."}</p>
+                  <p>{language === "fa" ? "ضخامت برش ۱ تا ۹ میلی‌متر؛ برش ورقه‌ای و خلالی با تیغهٔ قابل تنظیم." : language === "ps" ? "د پرې کولو پنډوالی له ۱ تر ۹ ملي‌متره؛ نرۍ ټوټې او خلال د تنظیم وړ تیغې سره." : "Adjustable 1–9 mm slicing, plus julienne cuts with the adjustable blade."}</p>
+                  <p className="yalda-product-store-note">{language === "fa" ? "قیمت و مدل دلخواهتان را در فروشگاه مقصد ببینید." : language === "ps" ? "بیه او د خوښې موډل مو په ټاکلي پلورنځي کې وګورئ." : "Check the price and your preferred model at your destination store."}</p>
+                  <a className="button primary" href="#yalda-stores" onClick={() => setProduct("mandoline")}>{language === "fa" ? "دیدن قیمت در فروشگاه" : language === "ps" ? "په پلورنځي کې بیه وګورئ" : "View price at store"}<Arrow size={18} /></a>
+                </div>
+              </article>
+            </div>
+          </section>
+        )}
 
         <section className="spec-strip" aria-label={c.featureTitle}>
           <div className="section-shell spec-strip-inner">
@@ -575,7 +686,7 @@ export default function HomeImproved({
               <strong>
                 {[7, 9, 12]
                   .map(size => formatCapacity(size, language))
-                  .join(" / ")}{" "}
+                  .join(", ")}{" "}
                 <small>{copy.litres}</small>
               </strong>
             </div>
@@ -663,14 +774,21 @@ export default function HomeImproved({
             </div>
             <a
               className="button primary product-buy"
-              href={potPurchaseUrl || (isYalda ? "#yalda-stores" : "#black-friday")}
+              href={
+                potPurchaseUrl || (isYalda ? "#yalda-stores" : "#black-friday")
+              }
               target={potPurchaseUrl ? "_blank" : undefined}
               rel={potPurchaseUrl ? "noopener noreferrer" : undefined}
               onClick={() =>
                 potPurchaseUrl ? setProduct("pot") : chooseStores("pot")
               }
             >
-              {getDirectActionLabel(language, "pot", directMarket, isYalda ? "yalda" : "black-friday")}
+              {getDirectActionLabel(
+                language,
+                "pot",
+                directMarket,
+                isYalda ? "yalda" : "black-friday"
+              )}
               <Arrow size={19} />
             </a>
             <p className="safety-note">
@@ -777,13 +895,15 @@ export default function HomeImproved({
         </section>
 
         <section className="mandoline-section" id="mandoline">
-          <div className="product-section section-shell mandoline-layout">
+          <div className={`product-section section-shell mandoline-layout${isYalda ? " is-yalda-mandoline" : ""}`}>
             <div className="product-copy">
               <p className="eyebrow">{copy.mandolineEyebrow}</p>
               <span className="mandoline-offer-badge">
                 {mandolineUnavailable
                   ? regional.unavailableTitle
-                  : copy.mandolineOfferBadge}
+                  : isYalda
+                    ? y.mandolineOfferBadge
+                    : copy.mandolineOfferBadge}
               </span>
               <h2 className="line-heading font-serif">{copy.mandolineTitle}</h2>
               <div className="feature-list">
@@ -824,7 +944,7 @@ export default function HomeImproved({
                   <dt>{m.steelGradesLabel}</dt>
                   <dd>
                     <bdi dir="ltr">
-                      {mandolineProductFacts.componentSteelGrades.join(" / ")}
+                      {mandolineProductFacts.componentSteelGrades.join(", ")}
                     </bdi>
                     <small>{m.steelGradesNote}</small>
                   </dd>
@@ -832,7 +952,7 @@ export default function HomeImproved({
                   <dd>
                     <bdi dir="ltr">
                       {mandolineProductFacts.otherComponentMaterials.join(
-                        " / "
+                        ", "
                       )}
                     </bdi>
                     {language === "en" ? "; " : "؛ "}
@@ -853,7 +973,10 @@ export default function HomeImproved({
               <div className="product-actions">
                 <a
                   className="button primary"
-                  href={mandolinePurchaseUrl || (isYalda ? "#yalda-stores" : "#black-friday")}
+                  href={
+                    mandolinePurchaseUrl ||
+                    (isYalda ? "#yalda-stores" : "#black-friday")
+                  }
                   target={mandolinePurchaseUrl ? "_blank" : undefined}
                   rel={mandolinePurchaseUrl ? "noopener noreferrer" : undefined}
                   onClick={() => {
@@ -867,7 +990,12 @@ export default function HomeImproved({
                     }
                   }}
                 >
-                  {getDirectActionLabel(language, "mandoline", mandolineStoreMarket, isYalda ? "yalda" : "black-friday")}
+                  {getDirectActionLabel(
+                    language,
+                    "mandoline",
+                    mandolineStoreMarket,
+                    isYalda ? "yalda" : "black-friday"
+                  )}
                   <Arrow size={18} />
                 </a>
                 <a
@@ -988,7 +1116,11 @@ export default function HomeImproved({
             ))}
           </Accordion.Root>
         </section>
-        <BrandStory language={language} imageAlt={alt.story} storyCopy={isYalda ? yaldaStory(language) : undefined} />
+        <BrandStory
+          language={language}
+          imageAlt={alt.story}
+          storyCopy={isYalda ? yaldaStory(language) : undefined}
+        />
         <div className="values-ribbon">
           {c.values.map((value, index) => (
             <React.Fragment key={value}>
@@ -1000,9 +1132,9 @@ export default function HomeImproved({
           ))}
         </div>
 
-        <Community language={language} />
+        {!isYalda && <Community language={language} />}
 
-        <section
+        {!isYalda && <section
           className="next-product-section section-shell"
           id="next-product"
         >
@@ -1016,7 +1148,9 @@ export default function HomeImproved({
           </div>
           <div className="next-copy">
             <p className="eyebrow">{c.nextEyebrow}</p>
-            <h2 className="line-heading campaign-heading font-serif">{c.nextTitle}</h2>
+            <h2 className="line-heading campaign-heading font-serif">
+              {c.nextTitle}
+            </h2>
             <p>{c.nextBody}</p>
             <ul>
               {c.nextPoints.map(text => (
@@ -1032,24 +1166,35 @@ export default function HomeImproved({
               <Arrow size={18} />
             </a>
           </div>
-        </section>
+        </section>}
 
         <section className="closing-section">
           <div className="closing-pattern" aria-hidden="true" />
-          <p className="eyebrow">RAYHANA KITCHEN APPLIANCE</p>
-          <h2 className="line-heading font-serif">{sectionCopy.closingTitle}</h2>
+          <p className="eyebrow">
+            {isYalda ? y.closingEyebrow : "RAYHANA KITCHEN APPLIANCE"}
+          </p>
+          <h2 className="line-heading font-serif">
+            {sectionCopy.closingTitle}
+          </h2>
           <p className="closing-description">{sectionCopy.closingBody}</p>
           <div className="closing-actions">
             <a
               className="button light"
-              href={potPurchaseUrl || (isYalda ? "#yalda-stores" : "#black-friday")}
+              href={
+                potPurchaseUrl || (isYalda ? "#yalda-stores" : "#black-friday")
+              }
               target={potPurchaseUrl ? "_blank" : undefined}
               rel={potPurchaseUrl ? "noopener noreferrer" : undefined}
               onClick={() =>
                 potPurchaseUrl ? setProduct("pot") : chooseStores("pot")
               }
             >
-              {getDirectActionLabel(language, "pot", directMarket, isYalda ? "yalda" : "black-friday")}
+              {getDirectActionLabel(
+                language,
+                "pot",
+                directMarket,
+                isYalda ? "yalda" : "black-friday"
+              )}
               <Arrow size={19} />
             </a>
             <a className="button outline" href="#mandoline">
@@ -1060,7 +1205,9 @@ export default function HomeImproved({
         </section>
       </main>
 
-      <footer className={`site-footer section-shell${campaignRoute ? " redesign-chrome-hidden" : ""}`}>
+      <footer
+        className={`site-footer section-shell${campaignRoute ? " redesign-chrome-hidden" : ""}`}
+      >
         <div className="footer-main">
           <div className="footer-brand">
             <a href={campaignRoute ? "/" : `/improved/${language}`}>
@@ -1079,7 +1226,7 @@ export default function HomeImproved({
             <h3 className="font-serif">{copy.footerProducts}</h3>
             <a href="#pot">{copy.potName}</a>
             <a href="#mandoline">{copy.mandolineName}</a>
-            <a href="#community">{c.navCommunity}</a>
+            {!isYalda && <a href="#community">{c.navCommunity}</a>}
             <a href="#markets">{copy.destination}</a>
           </div>
           <div className="footer-column">
@@ -1134,19 +1281,26 @@ export default function HomeImproved({
         <a
           className="button primary ds-sticky-action"
           tabIndex={sticky ? 0 : -1}
-          href={currentPurchaseUrl || (isYalda ? "#yalda-stores" : "#black-friday")}
+          href={
+            currentPurchaseUrl || (isYalda ? "#yalda-stores" : "#black-friday")
+          }
           target={currentPurchaseUrl ? "_blank" : undefined}
           rel={currentPurchaseUrl ? "noopener noreferrer" : undefined}
           onClick={() => !currentPurchaseUrl && chooseStores()}
         >
-          {getDirectActionLabel(language, product, directMarket, isYalda ? "yalda" : "black-friday")}
+          {getDirectActionLabel(
+            language,
+            product,
+            directMarket,
+            isYalda ? "yalda" : "black-friday"
+          )}
           <Arrow size={16} />
         </a>
       </div>
       <span role="status" className="sr-only" aria-live="polite">
         {status}
       </span>
-        <VideoDialog
+      <VideoDialog
         open={videoOpen}
         onOpenChange={setVideoOpen}
         language={language}

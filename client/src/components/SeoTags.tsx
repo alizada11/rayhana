@@ -249,9 +249,11 @@ function buildJsonLd({
 }
 
 function getBaseUrl(configured?: string) {
-  if (configured) return configured;
-  if (import.meta.env.VITE_BASE_URL) return import.meta.env.VITE_BASE_URL;
-  if (typeof window !== "undefined") return window.location.origin;
+  const normalizeHost = (value: string) =>
+    value.replace(/^(https?:\/\/)www\./i, "$1").replace(/\/+$/, "");
+  if (configured) return normalizeHost(configured);
+  if (import.meta.env.VITE_BASE_URL) return normalizeHost(import.meta.env.VITE_BASE_URL);
+  if (typeof window !== "undefined") return normalizeHost(window.location.origin);
   return "";
 }
 

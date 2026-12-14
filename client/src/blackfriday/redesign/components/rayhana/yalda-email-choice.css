@@ -1,0 +1,154 @@
+.y-email-choice {
+  min-width: 0;
+  color: #553b30;
+  text-align: start;
+}
+
+.yalda-campaign .y-email-choice h3 {
+  margin: 0;
+  color: #5b1028;
+  font-size: clamp(18px, 4vw, 21px);
+  line-height: 1.65;
+}
+
+.y-email-choice p {
+  margin: 8px 0;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.y-email-choice__unavailable {
+  padding: 10px 12px;
+  border-inline-start: 3px solid #bfa36b;
+  border-radius: 4px;
+  background: #f5ecdf;
+  color: #624230;
+}
+
+.y-email-choice__actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.y-email-choice__actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid #8f1538;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.7;
+  text-align: center;
+  cursor: pointer;
+}
+
+.y-email-choice__actions button svg {
+  flex-shrink: 0;
+}
+
+.y-email-choice__actions .y-email-choice__primary {
+  color: #fff8ee;
+  background: #8f1538;
+}
+
+.y-email-choice__actions .y-email-choice__primary:hover {
+  background: #6c1530;
+}
+
+.y-email-choice__actions .y-email-choice__secondary {
+  color: #71162f;
+  background: #fff8ee;
+  border-color: #bfa36b;
+}
+
+.y-email-choice__actions .y-email-choice__back {
+  color: #624230;
+  background: transparent;
+  border-color: transparent;
+  font-weight: 500;
+}
+
+.y-email-choice__form {
+  margin-top: 14px;
+}
+
+.y-email-choice__label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.y-email-choice__input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid #bfa36b;
+  border-radius: 9px;
+  background: #fff;
+  color: #553b30;
+  font: inherit;
+  font-size: 16px;
+}
+
+.y-email-choice__input::placeholder {
+  color: #756c63;
+}
+
+.y-email-choice__input[aria-invalid="true"] {
+  border-color: #8f1538;
+}
+
+.y-email-choice .y-email-choice__error {
+  color: #8f1538;
+  font-weight: 600;
+}
+
+.y-email-choice__consent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-top: 12px;
+  padding-block: 6px;
+  font-size: 14px;
+  line-height: 1.8;
+  cursor: pointer;
+}
+
+.y-email-choice__consent input {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #8f1538;
+}
+
+.y-email-choice__privacy {
+  margin-top: 12px;
+  border-top: 1px solid #bfa36b55;
+}
+
+.y-email-choice__privacy summary {
+  box-sizing: border-box;
+  min-height: 48px;
+  padding-block: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.8;
+  cursor: pointer;
+}
+
+.y-email-choice :is(button, input, summary):focus-visible {
+  outline: 3px solid #557b76;
+  outline-offset: 3px;
+}

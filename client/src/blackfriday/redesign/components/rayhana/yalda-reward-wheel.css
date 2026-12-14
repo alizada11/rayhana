@@ -1,0 +1,547 @@
+.yalda-campaign .y-reward-section {
+  width: 100%;
+  min-width: 0;
+  max-width: 490px;
+  margin-inline: auto;
+  color: #fff8ee;
+  scroll-margin-top: 96px;
+  overflow-wrap: anywhere;
+}
+.yalda-campaign .y-reward-section * {
+  box-sizing: border-box;
+}
+.yalda-campaign .y-reward-panel {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  padding: clamp(14px, 4vw, 26px);
+  border: 1px solid #c9a45c70;
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 50% 32%, #8f153840, transparent 56%), #5b1028;
+  box-shadow:
+    0 20px 60px #21081133,
+    inset 0 0 0 5px #c9a45c0b;
+}
+.yalda-campaign .y-reward-heading {
+  text-align: center;
+}
+.yalda-campaign .y-reward-eyebrow {
+  margin: 0 0 9px;
+  color: #e6cd98;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.yalda-campaign .y-reward-title {
+  margin: 0;
+  color: #fff8ee;
+  font-size: clamp(23px, 5.5vw, 30px);
+  line-height: 1.65;
+  font-weight: 800;
+  text-wrap: balance;
+}
+.yalda-campaign .y-reward-intro {
+  margin: 9px 0 18px;
+  color: #fff8eedd;
+  font-size: 13px;
+  line-height: 1.9;
+}
+.yalda-campaign .y-reward-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid #c9a45c80;
+  border-radius: 12px;
+  background: #fff8ee;
+  color: #5b1028;
+}
+.yalda-campaign .y-reward-warning > svg {
+  flex: 0 0 auto;
+  margin-top: 4px;
+  color: #244b35;
+}
+.yalda-campaign .y-reward-warning p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.95;
+}
+.yalda-campaign .y-reward-warning strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+}
+.yalda-campaign .y-reward-chances {
+  margin: 12px 0 7px;
+  color: #fff8ee;
+  font-size: 12px;
+  line-height: 1.95;
+}
+.yalda-campaign .y-reward-tab-note {
+  margin: 0;
+  color: #ead7b2;
+  font-size: 11px;
+  line-height: 1.95;
+}
+.yalda-campaign .y-reward-motion-note,
+.yalda-campaign .y-reward-sound-status {
+  margin: 12px 0 0;
+  color: #fff8ee;
+  font-size: 12px;
+  line-height: 1.95;
+}
+.yalda-campaign .y-reward-sound {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  max-width: 100%;
+  margin: 10px auto 0;
+  padding: 9px 13px;
+  border: 1px solid #c9a45c80;
+  border-radius: 10px;
+  background: #fff8ee0a;
+  color: #fff8ee;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.yalda-campaign .y-reward-sound > svg {
+  flex: 0 0 auto;
+}
+.yalda-campaign .y-reward-figure {
+  width: 100%;
+  margin: 16px 0 19px;
+}
+.yalda-campaign .y-reward-frame {
+  position: relative;
+  width: min(100%, 376px);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  filter: drop-shadow(0 11px 15px #17050c4d);
+}
+.yalda-campaign .y-reward-disc {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 50%;
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.12, 0.8, 0.15, 1);
+}
+.yalda-campaign .y-reward-disc[data-spinning="true"] {
+  will-change: transform;
+}
+.yalda-campaign .y-reward-pointer {
+  position: absolute;
+  z-index: 2;
+  top: -2px;
+  left: 50%;
+  width: 22px;
+  height: 30px;
+  transform: translateX(-50%);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: linear-gradient(90deg, #b18945, #f3d99d, #c9a45c);
+  filter: drop-shadow(0 2px 2px #210811);
+}
+.yalda-campaign .y-reward-slice-amount {
+  font-size: 28px;
+  font-family: inherit;
+  font-weight: 900;
+}
+.yalda-campaign .y-reward-slice-amount--word {
+  font-size: 21px;
+  font-weight: 800;
+}
+.yalda-campaign .y-reward-slice-label {
+  font-size: 12px;
+  font-family: inherit;
+  font-weight: 700;
+}
+.yalda-campaign .y-reward-hub {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 5px;
+  width: 24%;
+  aspect-ratio: 1;
+  border: 1px solid #c9a45c;
+  outline: 4px solid #5b1028;
+  border-radius: 50%;
+  color: #c9a45c;
+  background: radial-gradient(circle at 35% 25%, #8f1538, #5b1028 76%);
+  box-shadow:
+    0 4px 12px #21081188,
+    inset 0 0 0 4px #c9a45c25;
+}
+.yalda-campaign .y-reward-hub > span {
+  font-size: clamp(6px, 1.6vw, 9px);
+  letter-spacing: 0.08em;
+}
+.yalda-campaign .y-reward-spin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 1px solid #e5ca8e;
+  border-radius: 12px;
+  background: linear-gradient(120deg, #e2c78b, #c9a45c);
+  color: #40101f;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.yalda-campaign .y-reward-spin:hover:not(:disabled) {
+  background: #ecd5a7;
+}
+.yalda-campaign .y-reward-spin:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.yalda-campaign .y-reward-result {
+  min-width: 0;
+}
+.yalda-campaign .y-reward-result[data-reveal="new"] > .y-reward-ticket {
+  animation: y-reward-ticket-reveal 340ms ease-out both;
+}
+@keyframes y-reward-ticket-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.yalda-campaign .y-reward-ticket {
+  position: relative;
+  margin-top: 22px;
+  padding: 19px 17px 0;
+  isolation: isolate;
+  border: 1px solid #c9a45c;
+  border-radius: 15px;
+  background: #fff8ee;
+  color: #5b1028;
+  text-align: center;
+  box-shadow: 0 8px 24px #21081133;
+}
+.yalda-campaign .y-reward-ticket::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: 6px;
+  border: 1px solid #c9a45c70;
+  border-radius: 10px;
+}
+.yalda-campaign .y-reward-ticket-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  color: #6d4629;
+  font-size: 9px;
+  font-weight: 700;
+}
+.yalda-campaign .y-reward-ticket-head > span:first-child {
+  letter-spacing: 0.13em;
+}
+.yalda-campaign .y-reward-ticket-stamp {
+  padding: 4px 7px;
+  border: 1px solid #c9a45c;
+  border-radius: 5px;
+  font-size: 10px;
+}
+.yalda-campaign .y-reward-ticket-title {
+  margin: 17px 0 0;
+  font-size: 15px;
+  line-height: 1.85;
+  font-weight: 800;
+}
+.yalda-campaign .y-reward-amount {
+  margin: 4px 0 0;
+  color: #8f1538;
+  font-size: clamp(57px, 14vw, 76px);
+  font-weight: 900;
+  line-height: 1.3;
+  letter-spacing: -0.045em;
+  font-variant-numeric: lining-nums;
+}
+.yalda-campaign .y-reward-scope {
+  margin: 7px 0 16px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.95;
+}
+.yalda-campaign .y-reward-product {
+  display: block;
+  width: min(200px, 100%);
+  height: 126px;
+  object-fit: contain;
+  margin: 12px auto;
+  border-radius: 7px;
+}
+.yalda-campaign .y-reward-code {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 11px 7px;
+  border: 1px dashed #b79350;
+  border-radius: 8px;
+  background: #c9a45c0e;
+}
+.yalda-campaign .y-reward-code > span {
+  font-size: 10px;
+  line-height: 1.7;
+}
+.yalda-campaign .y-reward-code code {
+  font-family: ui-monospace, monospace;
+  font-size: clamp(12px, 3vw, 16px);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.yalda-campaign .y-reward-ticket-footer {
+  position: relative;
+  margin-inline: -17px;
+  padding: 15px 17px 19px;
+  border-top: 1px dashed #c9a45c;
+}
+.yalda-campaign .y-reward-ticket-footer::before {
+  content: "";
+  position: absolute;
+  inset: -7px -1px auto;
+  height: 14px;
+  background:
+    radial-gradient(circle at 0 50%, #5b1028 6px, transparent 6.5px),
+    radial-gradient(circle at 100% 50%, #5b1028 6px, transparent 6.5px);
+  pointer-events: none;
+}
+.yalda-campaign .y-reward-nonredeemable {
+  margin: 0;
+  color: #5b1028;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.95;
+}
+.yalda-campaign .y-reward-availability {
+  margin: 7px 0 0;
+  color: #6b4a42;
+  font-size: 10px;
+  line-height: 1.9;
+}
+.yalda-campaign .y-reward-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.yalda-campaign .y-reward-action {
+  display: flex;
+  flex: 1 1 160px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 11px;
+  border: 1px solid #c9a45c88;
+  border-radius: 10px;
+  background: #fff8ee0a;
+  color: #fff8ee;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.yalda-campaign .y-reward-action:hover:not(:disabled) {
+  background: #fff8ee14;
+}
+.yalda-campaign .y-reward-no-motion {
+  width: 100%;
+  margin-top: 10px;
+}
+.yalda-campaign .y-reward-action:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.yalda-campaign .y-reward-status {
+  margin: 12px 0 0;
+  color: #fff8ee;
+  font-size: 12px;
+  line-height: 1.95;
+}
+.yalda-campaign .y-reward-status:empty {
+  display: none;
+}
+.yalda-campaign .y-reward-manual {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+  color: #fff8ee;
+  font-size: 12px;
+  line-height: 1.9;
+}
+.yalda-campaign .y-reward-manual-code {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 9px;
+  border: 1px solid #c9a45c;
+  border-radius: 8px;
+  background: #fff8ee;
+  color: #5b1028;
+  text-align: center;
+  font:
+    12px ui-monospace,
+    monospace;
+}
+.yalda-campaign .y-reward-restart {
+  display: block;
+  min-height: 48px;
+  margin: 14px auto 0;
+  padding: 9px 12px;
+  border: 1px solid #c9a45c55;
+  border-radius: 9px;
+  background: transparent;
+  color: #ead7b2;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.yalda-campaign .y-reward-restart:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.yalda-campaign .y-reward-reset-note {
+  margin: 13px 0 0;
+  color: #ead7b2;
+  font-size: 10px;
+  line-height: 1.95;
+  text-align: center;
+}
+.yalda-campaign .y-reward-distribution {
+  margin-top: 18px;
+  border-top: 1px solid #c9a45c40;
+  padding-top: 7px;
+}
+.yalda-campaign .y-reward-distribution > summary {
+  min-height: 48px;
+  padding-block: 13px;
+  color: #f2ddb4;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.9;
+  cursor: pointer;
+}
+.yalda-campaign .y-reward-distribution-note {
+  margin: 8px 0 12px;
+  color: #fff8eedb;
+  font-size: 11px;
+  line-height: 2;
+}
+.yalda-campaign .y-reward-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  color: #fff8ee;
+  font-size: 11px;
+  line-height: 1.9;
+}
+.yalda-campaign .y-reward-table caption {
+  padding: 7px;
+  color: #e6cd98;
+  font-size: 10px;
+  text-align: start;
+}
+.yalda-campaign .y-reward-table th {
+  padding: 8px 4px;
+  font-weight: 500;
+  text-align: start;
+  border-bottom: 1px solid #c9a45c2b;
+}
+.yalda-campaign .y-reward-table thead th {
+  color: #e6cd98;
+  font-size: 10px;
+}
+.yalda-campaign .y-reward-table th:last-child {
+  width: 28%;
+  text-align: center;
+}
+.yalda-campaign .y-reward-table td {
+  padding: 8px 4px;
+  border-bottom: 1px solid #c9a45c2b;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 800;
+  color: #f2ddb4;
+}
+.yalda-campaign .y-reward-spin:focus-visible,
+.yalda-campaign .y-reward-action:focus-visible,
+.yalda-campaign .y-reward-restart:focus-visible,
+.yalda-campaign .y-reward-sound:focus-visible,
+.yalda-campaign .y-reward-manual-code:focus-visible,
+.yalda-campaign .y-reward-distribution > summary:focus-visible {
+  outline: 3px solid #f2ddb4;
+  outline-offset: 4px;
+}
+@media (max-width: 360px) {
+  .yalda-campaign .y-reward-panel {
+    padding: 13px;
+    border-radius: 18px;
+  }
+  .yalda-campaign .y-reward-title {
+    font-size: 23px;
+  }
+  .yalda-campaign .y-reward-warning {
+    padding: 10px;
+    gap: 7px;
+  }
+  .yalda-campaign .y-reward-hub > svg {
+    width: 21px;
+    height: 21px;
+  }
+  .yalda-campaign .y-reward-card-actions {
+    flex-direction: column;
+  }
+  .yalda-campaign .y-reward-action {
+    flex-basis: auto;
+  }
+  .yalda-campaign .y-reward-ticket {
+    padding-inline: 13px;
+  }
+  .yalda-campaign .y-reward-ticket-footer {
+    margin-inline: -13px;
+    padding-inline: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yalda-campaign .y-reward-disc {
+    transition-duration: 0ms !important;
+  }
+  .yalda-campaign .y-reward-result[data-reveal="new"] > .y-reward-ticket {
+    animation: none !important;
+  }
+  /* No idle motion. Only the user's explicit Spin choice opts into this transition. */
+  .yalda-campaign
+    .y-reward-disc[data-spinning="true"][data-motion-requested="true"] {
+    transition-property: transform !important;
+    transition-duration: 4800ms !important;
+    transition-timing-function: cubic-bezier(0.12, 0.8, 0.15, 1) !important;
+  }
+  .yalda-campaign
+    .y-reward-result[data-reveal="new"][data-motion-requested="true"]
+    > .y-reward-ticket {
+    animation: y-reward-ticket-reveal 340ms ease-out both !important;
+  }
+}

@@ -1,0 +1,734 @@
+.yalda-campaign .y-wheel-section,
+.yalda-campaign .y-wheel-section * {
+  box-sizing: border-box;
+}
+.yalda-campaign .y-wheel-section {
+  width: min(1185px, calc(100% - 80px));
+  margin-inline: auto;
+  padding-block: 24px 40px;
+}
+.yalda-campaign .y-wheel-panel {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-areas: "copy wheel" "actions wheel" "result wheel";
+  gap: 19px 42px;
+  min-width: 0;
+  padding: clamp(28px, 4.6vw, 58px);
+  overflow: hidden;
+  color: #fff8ee;
+  background:
+    radial-gradient(ellipse at 85% 20%, #8f153842, transparent 62%), #5b1028;
+  border: 1px solid #c9a45c;
+  border-radius: 24px;
+  box-shadow: 0 18px 48px #5b102812;
+}
+.yalda-campaign .y-wheel-panel:before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 11px;
+  border: 1px solid #c9a45c38;
+  border-radius: 15px;
+  pointer-events: none;
+}
+.yalda-campaign .y-wheel-copy {
+  grid-area: copy;
+  min-width: 0;
+  align-self: end;
+}
+.yalda-campaign .y-wheel-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 5px 12px;
+  color: #f5e6d4;
+  border: 1px solid #c9a45c80;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.yalda-campaign .y-wheel-badge > span {
+  width: 5px;
+  height: 5px;
+  background: #c9a45c;
+  border-radius: 50%;
+}
+.yalda-campaign .y-wheel-eyebrow {
+  margin: 21px 0 8px;
+  color: #dfc48e;
+  font-size: 12px;
+  line-height: 1.8;
+  letter-spacing: 1.2px;
+}
+.yalda-campaign .y-wheel-title {
+  max-width: 18ch;
+  margin: 0;
+  color: #fff8ee;
+  font-family: RayhanaCampaign, Georgia, serif;
+  font-size: clamp(30px, 3.5vw, 43px);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.5px;
+  text-wrap: balance;
+}
+.yalda-campaign .y-wheel-section[dir="rtl"] .y-wheel-title {
+  max-width: 20ch;
+  font-family: Vazirmatn, sans-serif;
+  font-size: clamp(26px, 2.7vw, 36px);
+  line-height: 1.75;
+}
+.yalda-campaign .y-wheel-section[dir="rtl"] .y-wheel-eyebrow {
+  letter-spacing: 0;
+}
+.yalda-campaign .y-wheel-intro {
+  max-width: 43ch;
+  margin: 15px 0 10px;
+  color: #f5e6d4;
+  font-size: 15px;
+  line-height: 1.85;
+}
+.yalda-campaign .y-wheel-preview-note,
+.yalda-campaign .y-wheel-inbound {
+  max-width: 52ch;
+  margin: 0;
+  color: #e3cfbf;
+  font-size: 12px;
+  line-height: 1.9;
+}
+.yalda-campaign .y-wheel-inbound {
+  margin-top: 10px;
+  color: #dfc48e;
+}
+.yalda-campaign .y-wheel-figure {
+  grid-area: wheel;
+  align-self: center;
+  justify-self: center;
+  width: min(100%, 360px);
+  min-width: 0;
+  margin: 0;
+  padding-top: 10px;
+  text-align: center;
+}
+.yalda-campaign .y-wheel-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  direction: ltr;
+  border-radius: 50%;
+  filter: drop-shadow(0 16px 19px #21061050);
+}
+.yalda-campaign .y-wheel-disc {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  transform-origin: 50% 50%;
+  transform-box: view-box;
+  transition-property: none;
+}
+.yalda-campaign .y-wheel-disc[data-spinning="true"] {
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.13, 0.65, 0.12, 1);
+  will-change: transform;
+}
+.yalda-campaign .y-wheel-slice-label {
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.yalda-campaign .y-wheel-pointer {
+  position: absolute;
+  z-index: 3;
+  top: -7px;
+  left: 50%;
+  width: 24px;
+  height: 32px;
+  background: #c9a45c;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform: translateX(-50%);
+  filter: drop-shadow(0 2px 2px #21061055);
+}
+.yalda-campaign .y-wheel-seal {
+  position: absolute;
+  inset: 36%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #dfc48e;
+  background: #5b1028;
+  border: 1px solid #c9a45c;
+  border-radius: 50%;
+  box-shadow:
+    0 3px 12px #21061040,
+    inset 0 0 0 5px #5b1028,
+    inset 0 0 0 6px #c9a45c66;
+}
+.yalda-campaign .y-wheel-seal > svg {
+  width: 43%;
+  height: 43%;
+}
+.yalda-campaign .y-wheel-seal > span {
+  font-family: Georgia, serif;
+  font-size: clamp(8px, 1vw, 11px);
+  letter-spacing: 2px;
+  line-height: 1.3;
+}
+.yalda-campaign .y-wheel-caption {
+  margin-top: 16px;
+  color: #e3cfbf;
+  font-size: 11px;
+  line-height: 1.9;
+}
+.yalda-campaign .y-wheel-actions {
+  grid-area: actions;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+.yalda-campaign .y-wheel-spin,
+.yalda-campaign .y-wheel-action {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 10px 20px;
+  color: #5b1028;
+  background: #fff8ee;
+  border: 1px solid #fff8ee;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.7;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.yalda-campaign .y-wheel-spin:hover:not(:disabled),
+.yalda-campaign .y-wheel-action:hover:not(:disabled) {
+  background: #f5e6d4;
+  border-color: #c9a45c;
+}
+.yalda-campaign .y-wheel-spin:disabled,
+.yalda-campaign .y-wheel-action:disabled {
+  color: #eadbcf;
+  background: #fff8ee12;
+  border-color: #c9a45c66;
+  cursor: not-allowed;
+}
+.yalda-campaign .y-wheel-spin:focus-visible,
+.yalda-campaign .y-wheel-action:focus-visible,
+.yalda-campaign .y-wheel-result textarea:focus-visible {
+  outline: 2px solid #dfc48e;
+  outline-offset: 4px;
+}
+.yalda-campaign .y-wheel-result {
+  grid-area: result;
+  min-width: 0;
+}
+.yalda-campaign .y-wheel-result:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.yalda-campaign .y-wheel-result-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  color: #fff8ee;
+  background: #fff8ee08;
+  border: 1px solid #c9a45c60;
+  border-radius: 14px;
+}
+.yalda-campaign .y-wheel-result-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+  height: 30px;
+  color: #dfc48e;
+  border: 1px solid #c9a45c80;
+  border-radius: 50%;
+}
+.yalda-campaign .y-wheel-result-title {
+  margin: 0;
+  color: #fff8ee;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.8;
+}
+.yalda-campaign .y-wheel-result-question {
+  margin: 5px 0;
+  color: #dfc48e;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.yalda-campaign .y-wheel-result-note {
+  margin: 6px 0;
+  color: #e3cfbf;
+  font-size: 12px;
+  line-height: 1.9;
+}
+.yalda-campaign .y-wheel-label {
+  display: block;
+  margin-top: 13px;
+  color: #fff8ee;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.8;
+}
+.yalda-campaign .y-wheel-result textarea {
+  display: block;
+  width: 100%;
+  min-height: 82px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  color: #fff8ee;
+  background: #fff8ee0c;
+  border: 1px solid #c9a45c80;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.7;
+  resize: vertical;
+}
+.yalda-campaign .y-wheel-invitation {
+  margin-top: 15px;
+  padding: 15px;
+  color: #5b1028;
+  background: #fff8ee;
+  border: 1px solid #c9a45c;
+  border-radius: 12px;
+}
+.yalda-campaign .y-wheel-invitation h3 {
+  margin: 0 0 9px;
+  font-size: 15px;
+}
+.yalda-campaign .y-wheel-invitation-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.yalda-campaign .y-wheel-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.yalda-campaign .y-wheel-invitation .y-wheel-action {
+  min-height: 44px;
+  padding: 8px 13px;
+  color: #fff8ee;
+  background: #5b1028;
+  border-color: #5b1028;
+  font-size: 12px;
+}
+.yalda-campaign .y-wheel-invitation .y-wheel-action:hover {
+  background: #244b35;
+}
+.yalda-campaign .y-wheel-status {
+  min-height: 1.7em;
+  margin: 10px 0 0;
+  color: #dfc48e;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.yalda-campaign .y-wheel-result textarea[readonly] {
+  min-height: 120px;
+  user-select: text;
+}
+.yalda-campaign .y-wheel-result-card .y-wheel-action {
+  margin-top: 10px;
+}
+.yalda-campaign .y-wheel-result-card > div {
+  min-width: 0;
+  flex: 1;
+}
+.yalda-campaign .y-wheel-share-actions > * {
+  flex: 0 1 auto;
+}
+@media (max-width: 1000px) {
+  .yalda-campaign .y-wheel-panel {
+    gap: 17px 22px;
+    padding: 32px;
+  }
+}
+@media (max-width: 720px) {
+  .yalda-campaign .y-wheel-section {
+    width: calc(100% - 32px);
+    padding-block: 16px 30px;
+  }
+  .yalda-campaign .y-wheel-panel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "copy" "wheel" "actions" "result";
+    gap: 20px;
+    padding: 25px 16px 20px;
+    border-radius: 20px;
+  }
+  .yalda-campaign .y-wheel-title,
+  .yalda-campaign .y-wheel-section[dir="rtl"] .y-wheel-title {
+    max-width: 100%;
+    font-size: clamp(25px, 7vw, 35px);
+  }
+  .yalda-campaign .y-wheel-intro {
+    font-size: 14px;
+  }
+  .yalda-campaign .y-wheel-figure {
+    width: min(100%, 360px);
+  }
+  .yalda-campaign .y-wheel-actions {
+    align-items: stretch;
+  }
+  .yalda-campaign .y-wheel-spin {
+    width: 100%;
+    min-height: 48px;
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+  .yalda-campaign .y-wheel-result-card {
+    gap: 9px;
+    padding: 12px;
+  }
+  .yalda-campaign .y-wheel-share-actions > * {
+    flex: 1 1 100%;
+  }
+  .yalda-campaign .y-wheel-action {
+    width: 100%;
+  }
+}
+@media (max-width: 380px) {
+  .yalda-campaign .y-wheel-section {
+    width: calc(100% - 20px);
+  }
+  .yalda-campaign .y-wheel-panel {
+    padding-inline: 12px;
+  }
+  .yalda-campaign .y-wheel-share-actions {
+    gap: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yalda-campaign .y-wheel-disc[data-spinning="true"],
+  .yalda-campaign .y-wheel-spin,
+  .yalda-campaign .y-wheel-action {
+    transition: none !important;
+  }
+}
+
+.yalda-campaign .y-wheel-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.yalda-campaign .y-wheel-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  padding: 9px 7px;
+  color: #e3cfbf;
+  border: 1px solid #c9a45c38;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.yalda-campaign .y-wheel-steps li[data-state="current"],
+.yalda-campaign .y-wheel-steps li[data-state="done"] {
+  color: #fff8ee;
+  border-color: #c9a45c;
+  background: #fff8ee08;
+}
+.yalda-campaign .y-wheel-step-number {
+  display: grid;
+  place-items: center;
+  flex: 0 0 21px;
+  height: 21px;
+  color: #dfc48e;
+  border: 1px solid #c9a45c66;
+  border-radius: 50%;
+}
+.yalda-campaign .y-wheel-steps small {
+  display: block;
+  color: #e3cfbf;
+  font-size: 10px;
+  font-weight: 400;
+}
+.yalda-campaign .y-wheel-poem {
+  margin: 14px 0 7px;
+  padding: 12px 10px;
+  color: #fff8ee;
+  background: #5b102838;
+  border-inline-start: 2px solid #c9a45c;
+  border-radius: 7px;
+  font-family: Vazirmatn, sans-serif;
+  font-size: clamp(15px, 1.45vw, 18px);
+  line-height: 2.2;
+}
+.yalda-campaign .y-wheel-poem span {
+  display: block;
+}
+.yalda-campaign .y-wheel-source {
+  margin: 0 0 14px;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.yalda-campaign .y-wheel-source a {
+  color: #dfc48e;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.yalda-campaign .y-wheel-source a:focus-visible {
+  outline: 2px solid #dfc48e;
+  outline-offset: 4px;
+}
+.yalda-campaign .y-wheel-reflection-label {
+  margin: 0 0 4px;
+  color: #dfc48e;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.yalda-campaign .y-wheel-reflection {
+  margin: 0 0 10px;
+  color: #f5e6d4;
+  font-size: 14px;
+  line-height: 1.9;
+}
+.yalda-campaign .y-wheel-section[dir="rtl"] .y-wheel-slice-label {
+  font-family: Vazirmatn, sans-serif;
+  font-size: 12px;
+}
+.yalda-campaign .y-wheel-section[dir="ltr"] .y-wheel-slice-label {
+  font-family: RayhanaCampaign, Georgia, serif;
+  font-size: 11px;
+}
+.yalda-campaign .y-wheel-link-disclosure {
+  margin: 12px 0 0;
+  padding: 10px;
+  color: #5b1028;
+  background: #f5e6d4;
+  border: 1px solid #c9a45c;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.yalda-campaign .y-wheel-share-actions a[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@media (max-width: 720px) {
+  .yalda-campaign .y-wheel-panel {
+    grid-template-areas: "copy" "wheel" "actions" "result";
+  }
+  .yalda-campaign .y-wheel-poem {
+    font-size: 15px;
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 380px) {
+  .yalda-campaign .y-wheel-steps li {
+    padding-inline: 4px;
+    gap: 4px;
+    font-size: 10px;
+  }
+}
+
+@media (min-width: 721px) {
+  .yalda-campaign .y-wheel-figure {
+    align-self: start;
+    margin-top: 60px;
+  }
+  .yalda-campaign .y-wheel-copy {
+    align-self: start;
+  }
+}
+
+/* Stage one is a poetry book. The reward wheel is a separate opt-in stage. */
+.yalda-campaign .y-wheel-book-scene {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 310px;
+  isolation: isolate;
+}
+.yalda-campaign .y-wheel-book-orbit {
+  position: absolute;
+  inset: 15px 5px;
+  border: 1px solid #c9a45c50;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #c9a45c15, transparent 66%);
+}
+.yalda-campaign .y-wheel-book-orbit::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px dashed #c9a45c30;
+  border-radius: 50%;
+}
+.yalda-campaign .y-wheel-book {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 205px;
+  min-height: 267px;
+  padding: 30px 22px 24px;
+  gap: 15px;
+  color: #efcc90;
+  background: linear-gradient(105deg, #361325, #651a37 20%, #4b112a 80%);
+  border: 1px solid #c9a45c;
+  border-inline-end: 7px solid #ead6b5;
+  border-radius: 5px 12px 12px 5px;
+  box-shadow:
+    -12px 16px 26px #18041180,
+    inset 12px 0 12px #1b061a66;
+  transform: rotate(-7deg);
+  transition:
+    transform 650ms ease,
+    filter 650ms ease;
+}
+.yalda-campaign .y-wheel-book-binding {
+  position: absolute;
+  inset: 0 auto 0 9px;
+  width: 4px;
+  border-inline: 1px solid #c9a45c65;
+}
+.yalda-campaign .y-wheel-book-frame {
+  position: absolute;
+  inset: 12px 12px 12px 20px;
+  border: 1px solid #c9a45c85;
+  border-radius: 2px 7px 7px 2px;
+  pointer-events: none;
+}
+.yalda-campaign .y-wheel-book-name {
+  max-width: 10ch;
+  font-family: Vazirmatn, Georgia, serif;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.7;
+  text-wrap: balance;
+}
+.yalda-campaign .y-wheel-book-subtitle {
+  font-size: 11px;
+  color: #e3cfbf;
+}
+.yalda-campaign .y-wheel-book-brand {
+  margin-top: 7px;
+  font:
+    10px Georgia,
+    serif;
+  letter-spacing: 3px;
+}
+.yalda-campaign .y-wheel-book-scene[data-opening="true"] .y-wheel-book {
+  transform: rotate(0deg) perspective(600px) rotateY(-18deg);
+  filter: brightness(1.2);
+}
+.yalda-campaign .y-wheel-reward-gateway {
+  margin-block: 24px;
+  padding-block: 20px;
+  border-block: 1px solid #c9a45c45;
+}
+.yalda-campaign .y-wheel-reward-gateway > p:first-child {
+  margin: 0 0 14px;
+  font-weight: 600;
+  line-height: 1.9;
+}
+.yalda-campaign .y-wheel-reward-continue {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.yalda-campaign .y-wheel-reward-stage {
+  margin-block: 18px 28px;
+  min-width: 0;
+}
+.yalda-campaign .y-wheel-steps li[data-state="available"] {
+  border-color: #c9a45c50;
+}
+@media (max-width: 720px) {
+  .yalda-campaign .y-wheel-book-scene {
+    min-height: 275px;
+  }
+  .yalda-campaign .y-wheel-book {
+    width: 182px;
+    min-height: 235px;
+    gap: 11px;
+  }
+  .yalda-campaign .y-wheel-book-name {
+    font-size: 21px;
+  }
+  .yalda-campaign .y-wheel-reward-gateway {
+    padding-block: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yalda-campaign .y-wheel-book {
+    transition: none;
+  }
+  .yalda-campaign .y-wheel-book-scene[data-opening="true"] .y-wheel-book {
+    transform: rotate(-7deg);
+    filter: none;
+  }
+}
+.yalda-campaign .y-wheel-invite-card {
+  margin-top: 20px;
+}
+.yalda-campaign .y-wheel-invite-card .y-wheel-label {
+  margin-top: 0;
+}
+
+/* Complete sourced ghazals stay inside the existing fortune dialog. */
+.yalda-campaign .y-wheel-full-poem {
+  margin-block: 18px;
+  padding: 4px 14px 12px;
+  background: #fff8ee09;
+  border: 1px solid #c9a45c70;
+  border-radius: 12px;
+}
+.yalda-campaign .y-wheel-full-poem summary {
+  padding-block: 12px;
+  min-height: 48px;
+  color: #e8ce98;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.8;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.yalda-campaign .y-wheel-full-poem summary:focus-visible {
+  outline: 2px solid #dfc48e;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.yalda-campaign .y-wheel-original-note {
+  font-size: 12px;
+  line-height: 1.9;
+  color: #dfcbb7;
+}
+.yalda-campaign .y-wheel-poem--complete {
+  margin-inline: 0;
+  padding-inline: 0;
+}
+.yalda-campaign .y-wheel-couplet {
+  margin-block: 0 18px;
+}
+.yalda-campaign .y-wheel-couplet:last-child {
+  margin-bottom: 0;
+}

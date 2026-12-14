@@ -13,6 +13,8 @@ import DashboardNewsletter from "@/pages/DashboardNewsletter";
 import DashboardUsers from "@/pages/DashboardUsers";
 import DashboardPreLaunchReservations from "@/pages/DashboardPreLaunchReservations";
 import DashboardWorldCupCampaign from "@/pages/DashboardWorldCupCampaign";
+import DashboardCampaigns from "@/pages/DashboardCampaigns";
+import DashboardYalda from "@/pages/DashboardYalda";
 import DashboardCommunityResponses from "@/pages/DashboardCommunityResponses";
 import { useAuth } from "@/lib/auth";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -53,6 +55,8 @@ export default function DashboardShell() {
     <DashboardLayout>
       <Switch>
         <Route path="/dashboard" component={Dashboard} />
+        <Route path="/dashboard/campaigns" component={DashboardCampaigns} />
+        <Route path="/dashboard/yalda" component={DashboardYalda} />
         <Route path="/dashboard/content" component={DashboardContent} />
         <Route
           path="/dashboard/contact-messages"

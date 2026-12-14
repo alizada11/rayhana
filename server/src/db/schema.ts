@@ -6,6 +6,7 @@ import {
   jsonb,
   pgTable,
   pgEnum,
+  index,
   uniqueIndex,
   text,
   timestamp,
@@ -64,6 +65,123 @@ export const newsletterSubscriptions = pgTable("newsletter_subscriptions", {
   ip: text("ip"),
   createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
 });
+
+export const yaldaWheelEmailResults = pgTable(
+  "yalda_wheel_email_results",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    requestId: uuid("request_id").notNull(),
+    email: text("email").notNull(),
+    result: text("result").notNull(),
+    selectionId: uuid("selection_id"),
+    language: text("language").notNull(),
+    marketingConsent: boolean("marketing_consent").notNull().default(false),
+    deliveryStatus: text("delivery_status").notNull().default("pending"),
+    sentAt: timestamp("sent_at", { mode: "date" }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  table => ({
+    selectionUnique: uniqueIndex("yalda_wheel_email_results_selection_unique").on(
+      table.selectionId
+    ),
+    requestIdUnique: uniqueIndex(
+      "yalda_wheel_email_results_request_id_unique"
+    ).on(table.requestId),
+    createdAtIndex: index("yalda_wheel_email_results_created_at_idx").on(
+      table.createdAt
+    ),
+    statusCheck: check(
+      "yalda_wheel_email_results_status_check",
+      sql`${table.deliveryStatus} IN ('pending', 'sent', 'failed')`
+    ),
+    languageCheck: check(
+      "yalda_wheel_email_results_language_check",
+      sql`${table.language} IN ('en', 'fa', 'ps')`
+    ),
+    resultCheck: check(
+      "yalda_wheel_email_results_result_check",
+      sql`${table.result} IN ('pot5', 'mandoline5', 'pot10', 'mandoline10', 'single15', 'combo15', 'mandolineGift', 'pot5Extra')`
+    ),
+  })
+);
+
+export const yaldaRewardCoupons = pgTable(
+  "yalda_reward_coupons",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    code: text("code").notNull(),
+    rewardKind: text("reward_kind").notNull(),
+    market: text("market").notNull(),
+    percentOff: integer("percent_off").notNull(),
+    selectionWeight: integer("selection_weight").notNull().default(1),
+    maxSelections: integer("max_selections"),
+    selectionCount: integer("selection_count").notNull().default(0),
+    active: boolean("active").notNull().default(false),
+    sample: boolean("sample").notNull().default(false),
+    validFrom: timestamp("valid_from", { mode: "date" }),
+    validUntil: timestamp("valid_until", { mode: "date" }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date" })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  table => ({
+    marketCodeUnique: uniqueIndex("yalda_reward_coupons_market_code_unique").on(
+      table.market,
+      table.code
+    ),
+    activeIdx: index("yalda_reward_coupons_active_idx").on(
+      table.active,
+      table.market,
+      table.rewardKind
+    ),
+    rewardKindCheck: check(
+      "yalda_reward_coupons_kind_check",
+      sql`${table.rewardKind} IN ('pot5', 'mandoline5', 'pot10', 'mandoline10', 'single15', 'combo15', 'pot5Extra')`
+    ),
+    marketCheck: check(
+      "yalda_reward_coupons_market_check",
+      sql`${table.market} IN ('US', 'CA', 'AU', 'DE', 'UK')`
+    ),
+    discountCheck: check(
+      "yalda_reward_coupons_discount_check",
+      sql`${table.percentOff} IN (5, 10, 15)`
+    ),
+    weightCheck: check(
+      "yalda_reward_coupons_weight_check",
+      sql`${table.selectionWeight} > 0 AND ${table.selectionCount} >= 0 AND (${table.maxSelections} IS NULL OR ${table.maxSelections} > 0)`
+    ),
+    samplesInactive: check(
+      "yalda_reward_coupons_sample_inactive_check",
+      sql`NOT (${table.sample} AND ${table.active})`
+    ),
+  })
+);
+
+export const yaldaRewardSelections = pgTable(
+  "yalda_reward_selections",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    requestId: uuid("request_id").notNull(),
+    couponId: uuid("coupon_id")
+      .notNull()
+      .references(() => yaldaRewardCoupons.id, { onDelete: "restrict" }),
+    codeSnapshot: text("code_snapshot").notNull(),
+    rewardKindSnapshot: text("reward_kind_snapshot").notNull(),
+    marketSnapshot: text("market_snapshot").notNull(),
+    percentOffSnapshot: integer("percent_off_snapshot").notNull(),
+    validUntilSnapshot: timestamp("valid_until_snapshot", { mode: "date" }),
+    selectedAt: timestamp("selected_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  table => ({
+    requestUnique: uniqueIndex("yalda_reward_selections_request_unique").on(
+      table.requestId
+    ),
+    couponIdx: index("yalda_reward_selections_coupon_idx").on(table.couponId),
+    selectedIdx: index("yalda_reward_selections_selected_idx").on(table.selectedAt),
+  })
+);
 
 export const blogStatusEnum = pgEnum("blog_status", ["draft", "published"]);
 
@@ -656,6 +774,14 @@ export type NewsletterSubscription =
   typeof newsletterSubscriptions.$inferSelect;
 export type NewNewsletterSubscription =
   typeof newsletterSubscriptions.$inferInsert;
+export type YaldaWheelEmailResult =
+  typeof yaldaWheelEmailResults.$inferSelect;
+export type NewYaldaWheelEmailResult =
+  typeof yaldaWheelEmailResults.$inferInsert;
+export type YaldaRewardCoupon = typeof yaldaRewardCoupons.$inferSelect;
+export type NewYaldaRewardCoupon = typeof yaldaRewardCoupons.$inferInsert;
+export type YaldaRewardSelection = typeof yaldaRewardSelections.$inferSelect;
+export type NewYaldaRewardSelection = typeof yaldaRewardSelections.$inferInsert;
 
 export type ContactMessage = typeof contactMessages.$inferSelect;
 export type NewContactMessage = typeof contactMessages.$inferInsert;

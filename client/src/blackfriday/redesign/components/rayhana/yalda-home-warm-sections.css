@@ -1,0 +1,690 @@
+/* Preview-only warm home skin. Import after existing campaign/dialog styles.
+   Layout, section order, media geometry and all wheel motion remain inherited. */
+.yalda-campaign {
+  --red: #8f1538; --burgundy: #64132d; --cream: #fff8ee; --paper: #fff8ee;
+  --surface: #fffcf7; --ink: #35251e; --muted: #6d5b50; --line: #dfceba;
+  --gold: #b18a4b; --yalda-green: #244b35; --yalda-cream-muted: #6d5b50;
+  --background: #fff8ee; --foreground: #35251e; --border: #dfceba;
+  --primary: #8f1538; --primary-foreground: #fff8ee; --ring: #8f1538;
+  --shadow-sm: 0 4px 16px #49302208;
+  --shadow-photo: 0 16px 38px #49302212; --shadow-xl: 0 16px 38px #49302212;
+  color: var(--ink); background: var(--paper);
+}
+.yalda-campaign ::selection { color: #35251e; background: #ecd6cc; }
+.yalda-campaign :is(.eyebrow, .rh-eyebrow, .bs-scene-label) { color: var(--red); }
+.yalda-campaign :is(.y-edit-heading h2, .rp-section-heading h2, .product-copy h2,
+  .tm-intro h2, .bs-intro h2, .faq-heading h2, .next-copy h2) { color: var(--ink); }
+.yalda-campaign :is(.button.primary, .product-buy) {
+  color: var(--cream); background: var(--red); border-color: var(--red);
+  box-shadow: 0 5px 15px #8f153815;
+}
+.yalda-campaign .button.primary:hover:not(:disabled) {
+  color: var(--cream); background: var(--burgundy); border-color: var(--burgundy);
+}
+.yalda-campaign .button.outline {
+  color: var(--burgundy); background: transparent; border-color: #b79c85;
+}
+.yalda-campaign .button.outline:hover:not(:disabled) {
+  color: var(--burgundy); background: #f4e7d8; border-color: var(--red);
+}
+
+/* Real-product edit: rounded paper frames, never cropped product cutouts. */
+.yalda-campaign .y-product-edit { color: var(--ink); background: var(--paper); }
+.yalda-campaign .y-product-card {
+  background: var(--surface); border-color: var(--line);
+  border-radius: 32px 22px 30px 20px; box-shadow: 0 12px 28px #49302209;
+}
+.yalda-campaign .y-product-art {
+  background: radial-gradient(ellipse at center, #fffaf1, #f0dfc8);
+}
+.yalda-campaign .y-product-card[data-product="mandoline"] .y-product-art {
+  background: radial-gradient(ellipse at center, #fffaf1, #e5eadc);
+}
+.yalda-campaign :is(.y-product-art img, .y-tier-photo,
+  .y-mandoline-reference > img, .y-reward-product) {
+  object-fit: contain; object-position: center; mix-blend-mode: normal;
+}
+.yalda-campaign .y-product-art img { border-radius: 12px; }
+.yalda-campaign :is(.y-product-card-copy p, .y-edit-heading > p:not(.eyebrow)) {
+  color: var(--muted);
+}
+.yalda-campaign :is(.y-product-caption, .y-product-card-copy .y-product-detail) {
+  color: var(--yalda-green);
+}
+.yalda-campaign .y-product-card-copy h3 { color: var(--ink); }
+.yalda-campaign .y-price-note { border-color: var(--line); }
+.yalda-campaign .y-price-note strong { color: var(--burgundy); }
+
+.yalda-campaign .yalda-product-cards {
+  padding-block: clamp(36px, 5vw, 64px);
+}
+.yalda-campaign .yalda-product-cards-heading {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 48px;
+  margin-bottom: 24px;
+}
+.yalda-campaign .yalda-product-cards-heading h2 {
+  margin: 12px 0 0;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: clamp(26px, 3vw, 38px);
+  font-weight: 700;
+  line-height: 1.5;
+}
+.yalda-campaign .yalda-product-cards-heading > p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.9;
+}
+.yalda-campaign .yalda-product-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.yalda-campaign .yalda-product-card {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(260px, 1.1fr);
+  overflow: hidden;
+  min-height: 300px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 30px 22px 30px 22px;
+  box-shadow: 0 12px 28px #49302209;
+}
+.yalda-campaign .yalda-product-card-art {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: 20px;
+  background: radial-gradient(ellipse at center, #fffaf1, #f0dfc8);
+}
+.yalda-campaign .yalda-product-card--mandoline .yalda-product-card-art {
+  background: radial-gradient(ellipse at center, #fffaf1, #e5eadc);
+}
+.yalda-campaign .yalda-product-card-art img {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+}
+.yalda-campaign .yalda-product-card-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(18px, 1.7vw, 24px);
+}
+.yalda-campaign .yalda-product-card-copy h3 {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font: inherit;
+  font-size: clamp(19px, 1.8vw, 25px);
+  font-weight: 700;
+  line-height: 1.5;
+}
+.yalda-campaign .yalda-product-card-copy p {
+  margin: 0 0 7px;
+  color: var(--muted);
+  line-height: 1.72;
+}
+.yalda-campaign .yalda-product-card-copy .yalda-product-store-note {
+  margin-top: 2px;
+  color: var(--burgundy);
+}
+.yalda-campaign .yalda-product-card-copy .button {
+  align-self: flex-end;
+  gap: 10px;
+  margin-top: auto;
+  padding-inline: 20px;
+  border-radius: 999px;
+}
+@media (max-width: 900px) {
+  .yalda-campaign .yalda-product-cards-grid { grid-template-columns: 1fr; }
+  .yalda-campaign .yalda-product-card { min-height: 300px; }
+}
+@media (max-width: 620px) {
+  .yalda-campaign .yalda-product-cards-heading { grid-template-columns: 1fr; gap: 12px; }
+  .yalda-campaign .yalda-product-card { grid-template-columns: 1fr; }
+  .yalda-campaign .yalda-product-card-art { min-height: 190px; }
+  .yalda-campaign .yalda-product-card-art img { max-height: 180px; }
+  .yalda-campaign .yalda-product-card-copy .button { align-self: stretch; justify-content: center; }
+}
+
+/* Stores retain their actual country, availability and selection behavior. */
+.yalda-campaign .rp-selection { color: var(--ink); background: var(--paper); }
+.yalda-campaign .ds-featured {
+  color: var(--ink); background: #f3e8d8; border-color: var(--line);
+  border-inline-start-color: var(--red); border-radius: 26px 18px 26px 18px;
+}
+.yalda-campaign :is(.ds-store-row, .ds-products button, .ds-size-labels span) {
+  color: var(--ink); background: var(--surface); border-color: var(--line);
+}
+.yalda-campaign .ds-store-row { border-radius: 18px; }
+.yalda-campaign a.ds-store-row:hover {
+  color: var(--ink); background: #f5e9dd; border-color: var(--red);
+}
+.yalda-campaign .ds-products button.is-active {
+  color: var(--cream); background: var(--red); border-color: var(--red);
+}
+.yalda-campaign :is(.ds-featured-heading, .ds-store-row-action, .ds-contact) {
+  color: var(--burgundy);
+}
+.yalda-campaign :is(.ds-location, .ds-guidance, .ds-coverage, .ds-af-availability,
+  .ds-store-identity small, .ds-store-row--pending .ds-store-row-action) {
+  color: var(--muted);
+}
+.yalda-campaign :is(.ds-unavailable, .ds-missing, .ds-af-offer, .y-offer-note) {
+  color: var(--burgundy);
+}
+
+/* Warm editorial story; parent supplies the photograph, no new asset URLs. */
+.yalda-campaign .brand-story-section {
+  color: var(--ink); background: #f5e9db; border-color: #decbb5;
+}
+.yalda-campaign .bs-photo img {
+  border-radius: 44px 44px 22px 22px; box-shadow: 0 18px 40px #49302214;
+}
+.yalda-campaign :is(.bs-intro-text, .bs-chapters li p:last-child) { color: var(--muted); }
+.yalda-campaign .bs-chapters li { border-color: #d8c4ad; }
+.yalda-campaign .bs-chapters h3 { color: var(--ink); }
+.yalda-campaign .bs-scene-number {
+  color: var(--red); background: #fffcf7; border-color: #bda37e;
+}
+.yalda-campaign :is(.bs-photo figcaption, .bs-signature) { color: var(--yalda-green); }
+.yalda-campaign :is(.bs-secondary, .bs-source) { color: var(--burgundy); }
+
+/* Product, quality and mandoline: paint only, including existing video frames. */
+.yalda-campaign .spec-strip {
+  color: var(--ink); background: #eee9dc; border-color: #d8cdb7;
+}
+.yalda-campaign .spec-strip-inner strong { color: var(--yalda-green); }
+.yalda-campaign :is(.spec-strip-inner span, .spec-source) { color: var(--muted); }
+.yalda-campaign :is(.campaign-pot, .mandoline-section) {
+  color: var(--ink); background: var(--paper); border-color: var(--line);
+}
+.yalda-campaign .quality-section {
+  color: var(--ink); background: #f0eee2; border-color: #d5d7c3;
+}
+.yalda-campaign :is(.product-photo, .gallery-main, .cooking-card) {
+  background: #f6eddf; border-color: var(--line); border-radius: 30px 24px 30px 24px;
+  box-shadow: 0 15px 36px #49302212;
+}
+.yalda-campaign :is(.y-product-card img, .gallery-main > img, .gallery-thumbs img) {
+  object-fit: contain;
+}
+.yalda-campaign :is(.feature-icon, .proof-number) {
+  color: var(--yalda-green); background: #f9f7ed; border-color: #a9b49b;
+}
+.yalda-campaign :is(.feature h3, .proof-item h3) { color: var(--ink); }
+.yalda-campaign :is(.product-intro, .feature p, .quality-intro, .proof-item p,
+  .microcopy, .safety-note, .ds-specs-list dd) { color: var(--muted); }
+.yalda-campaign :is(.rp-care-details, .safety-note) { border-color: var(--line); }
+.yalda-campaign :is(.rp-care-details summary, .guide-link, .text-link) { color: var(--burgundy); }
+.yalda-campaign .gallery-thumbs button { background: var(--surface); border-color: var(--line); }
+.yalda-campaign .gallery-thumbs button.active { border-color: var(--red); }
+.yalda-campaign .mandoline-offer-badge {
+  color: var(--burgundy); background: #f2e4d5; border-color: #c7ac86;
+}
+.yalda-campaign .video-pill {
+  color: var(--burgundy); background: #fff8eef2; border-color: #c7ac86;
+}
+.yalda-campaign .mandoline-layout.is-yalda-mandoline .mandoline-gallery {
+  position: sticky;
+  top: 96px;
+  align-self: start;
+}
+@media (max-width: 760px) {
+  .yalda-campaign .mandoline-layout.is-yalda-mandoline .mandoline-gallery {
+    position: static;
+  }
+}
+
+/* Reviews, delivery and FAQ remain openable and retain all source disclosures. */
+.yalda-campaign .testimonials-section { color: var(--ink); background: var(--paper); }
+.yalda-campaign :is(.tm-rating, .tm-quote) {
+  color: var(--ink); background: var(--surface); border-color: var(--line);
+  border-radius: 26px 18px 26px 18px; box-shadow: 0 10px 26px #49302208;
+}
+.yalda-campaign .tm-rating { border-top-color: var(--red); }
+.yalda-campaign .tm-quote { border-inline-start-color: #b18a4b; }
+.yalda-campaign :is(.tm-score strong, .tm-quote-title, .tm-reviewer) { color: var(--ink); }
+.yalda-campaign :is(.tm-stars, .tm-single-fill, .tm-individual-score svg) { color: #806136; }
+.yalda-campaign .tm-verified { color: var(--yalda-green); }
+.yalda-campaign :is(.tm-observed, .tm-scope, .tm-rating-count, .tm-selected-note,
+  .tm-current-note, .tm-principle, .tm-quote time, .tm-translation-label, .tm-variant) {
+  color: var(--muted);
+}
+.yalda-campaign :is(.tm-source-action, .tm-full-review summary) { color: var(--burgundy); }
+.yalda-campaign .tm-more-reviews > summary {
+  color: var(--burgundy); background: #f6eddf; border-color: var(--line); border-radius: 12px;
+}
+.yalda-campaign .rp-risk { color: var(--ink); background: var(--paper); }
+.yalda-campaign .rp-risk-columns article { border-color: var(--line); }
+.yalda-campaign .rp-risk-columns :is(svg, h3) { color: var(--yalda-green); }
+.yalda-campaign .rp-risk-columns p { color: var(--muted); }
+.yalda-campaign :is(.faq-item, .faq-list) { border-color: var(--line); }
+.yalda-campaign .faq-item h3 > button { color: var(--ink); }
+.yalda-campaign .faq-item[data-state="open"] h3 > button { color: var(--burgundy); }
+.yalda-campaign .faq-item [role="region"] p { color: var(--muted); }
+.yalda-campaign .contact-link { color: var(--burgundy); }
+
+/* Community uses paper and forest accents, never a dark dashboard panel. */
+.yalda-campaign .rh-community { color: var(--ink); background: #f5ecdf; border-color: var(--line); }
+.yalda-campaign :is(.rh-panel, .rh-care-guide, .rh-complete, .rh-progress, .rh-table-art) {
+  color: var(--ink); background: var(--surface); border-color: var(--line);
+  border-radius: 26px 20px 26px 20px; box-shadow: 0 10px 24px #49302208;
+}
+.yalda-campaign .rh-progress { background: #eeeadc; border-top-color: #b18a4b; }
+.yalda-campaign .rh-progress :is(h3, p, strong, small, .rh-score, .rh-badge) { color: var(--ink); }
+.yalda-campaign .rh-progress :is(.rh-small, .rh-badge-state, .rh-badge-threshold,
+  .rh-progress-label, .rh-journey-title) { color: var(--muted); }
+.yalda-campaign .rh-progress :is(.rh-badge, .rh-badge-path li, .rh-next-step, .rh-expiry) {
+  border-color: #d3c7af;
+}
+.yalda-campaign .rh-progress svg { color: var(--yalda-green); }
+.yalda-campaign .rh-progress progress { background: #d8dbc9; accent-color: #244b35; }
+.yalda-campaign .rh-progress progress::-webkit-progress-bar { background: #d8dbc9; }
+.yalda-campaign .rh-progress progress::-webkit-progress-value { background: #244b35; }
+.yalda-campaign .rh-progress progress::-moz-progress-bar { background: #244b35; }
+.yalda-campaign .rh-progress .rh-badge-path li:is([data-state="current"], [data-state="earned"])
+  :is(strong, .rh-badge-state, .rh-badge-threshold) { color: var(--yalda-green); border-color: #244b35; }
+.yalda-campaign .rh-progress .rh-badge-path li[data-state="current"] .rh-badge-threshold {
+  color: var(--cream); background: var(--yalda-green);
+}
+.yalda-campaign :is(.rh-choice, .rh-note-field textarea) {
+  color: var(--ink); background: var(--surface); border-color: var(--line); border-radius: 12px;
+}
+.yalda-campaign .rh-choice:has(input:checked) {
+  color: var(--burgundy); background: #f6e7df; border-color: var(--red);
+}
+.yalda-campaign .rh-step-nav button[aria-expanded="true"] {
+  color: var(--burgundy); background: var(--surface); border-color: var(--red);
+}
+.yalda-campaign .rh-notice { color: var(--ink); background: #f4e7d4; border-color: #b18a4b; }
+.yalda-campaign .rh-notice.is-error { color: #74142b; background: #f9e7e3; border-color: var(--red); }
+.yalda-campaign .values-ribbon { color: var(--cream); background: #244b35; border-color: #b18a4b66; }
+.yalda-campaign .value-divider { background: #c4a16a; }
+.yalda-campaign .concept-visual {
+  background: #f1e4d1; border-color: var(--line); border-radius: 36px 24px 36px 24px;
+  box-shadow: 0 14px 30px #4930220c;
+}
+.yalda-campaign .concept-name { color: var(--burgundy); background: #f1e4d1; }
+.yalda-campaign .concept-label { color: var(--muted); }
+.yalda-campaign .closing-section { color: var(--ink); background: #efe0ce; border-color: #d6bea1; }
+.yalda-campaign :is(.closing-section h2, .closing-section .eyebrow),
+.yalda-campaign.is-rtl .closing-section h2 { color: var(--burgundy); }
+.yalda-campaign .closing-section > p:not(.eyebrow) { color: var(--muted); }
+.yalda-campaign .closing-pattern { opacity: 0.07; }
+.yalda-campaign .closing-actions .button.light {
+  color: var(--cream); background: var(--red); border-color: var(--red);
+}
+.yalda-campaign .closing-actions .button.light:hover { color: var(--cream); background: var(--burgundy); }
+.yalda-campaign .closing-actions .button.outline {
+  color: var(--burgundy); background: transparent; border-color: #a78162;
+}
+.yalda-campaign .closing-actions .button.outline:hover { color: var(--burgundy); background: #fff8ee80; }
+.yalda-campaign .site-footer { color: var(--ink); background: var(--paper); border-color: var(--line); }
+.yalda-campaign :is(.footer-column, .footer-brand p, .footer-brand > span, .footer-bottom) { color: var(--muted); }
+.yalda-campaign .footer-column h3 { color: var(--ink); }
+.yalda-campaign .footer-column a:hover { color: var(--burgundy); }
+.yalda-campaign .ds-sticky-buy {
+  color: var(--ink); background: #fff8eef7; border-color: #ccb394; box-shadow: 0 8px 28px #49302218;
+}
+
+/* Portal roots also opt in explicitly, or inherit the parent-owned body class. */
+.yalda-campaign.y-experience-dialog {
+  color: var(--ink); background: var(--paper); border-color: #c7ac86;
+  border-radius: 26px; box-shadow: 0 26px 80px #35251e40;
+}
+.yalda-campaign.y-experience-dialog > .y-experience-header {
+  color: var(--burgundy); background: #f7eddf; border-color: var(--line);
+}
+.yalda-campaign.y-experience-dialog .y-experience-title { color: var(--burgundy); }
+.yalda-campaign.y-experience-dialog .y-experience-description { color: var(--muted); }
+.yalda-campaign.y-experience-dialog .y-experience-close {
+  min-width: 48px; min-height: 48px; color: var(--burgundy);
+  background: var(--surface); border-color: #b99b7b; border-radius: 14px; opacity: 1;
+}
+.yalda-campaign.y-experience-dialog .y-experience-close:hover:not(:disabled) { background: #ecdcc7; }
+.yalda-campaign.y-experience-dialog > .y-experience-body {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-color: #b99b7b #fff8ee;
+}
+.yalda-campaign :is(.yalda-modal-overlay, .yalda-delete-overlay, [data-slot="dialog-overlay"]) {
+  background: #35251e80; backdrop-filter: blur(3px);
+}
+.yalda-campaign :is(.yalda-video-dialog, .yalda-delete-dialog) {
+  color: var(--ink); background: var(--paper); border-color: var(--line);
+}
+.yalda-campaign :is(.y-wheel-result, .y-experience-body) :is(.y-wheel-result-card, .y-wheel-full-poem,
+  .y-wheel-invitation, .y-participation) {
+  color: var(--ink); background: var(--surface); border-color: var(--line); border-radius: 18px;
+}
+.yalda-campaign :is(.y-wheel-result, .y-experience-body) :is(.y-wheel-result-title, .y-wheel-label,
+  .y-wheel-reflection, .y-wheel-reward-gateway, .y-experience-loading) { color: var(--ink); }
+.yalda-campaign :is(.y-wheel-result, .y-experience-body) :is(.y-wheel-result-question, .y-wheel-result-mark,
+  .y-wheel-reflection-label, .y-wheel-source a, .y-wheel-full-poem summary) { color: var(--burgundy); }
+.yalda-campaign :is(.y-wheel-result, .y-experience-body) :is(.y-wheel-result-note, .y-wheel-original-note,
+  .y-wheel-source, .y-wheel-status) { color: var(--muted); }
+.yalda-campaign.y-experience-dialog .y-wheel-poem {
+  color: #442b24; background: #f6ecdf; border-color: #b18a4b;
+}
+.yalda-campaign :is(.y-wheel-result textarea, .y-social-manual textarea, .y-reward-manual-code) {
+  color: var(--ink); background: var(--surface); border-color: #b99b7b;
+}
+.yalda-campaign :is(.y-wheel-action, .y-wheel-invitation .y-wheel-action),
+.yalda-campaign :is(.y-reward-spin, .y-social-primary, .y-welcome-start) {
+  color: var(--cream); background: var(--red); border-color: var(--red); border-radius: 14px;
+}
+.yalda-campaign :is(.y-wheel-action, .y-wheel-reward-open):hover:not(:disabled),
+.yalda-campaign :is(.y-reward-spin, .y-social-primary, .y-welcome-start):hover:not(:disabled) {
+  color: var(--cream); background: var(--burgundy); border-color: var(--burgundy);
+}
+.yalda-campaign.y-experience-dialog :is(.y-experience-footer, .y-wheel-reward-gateway) { border-color: var(--line); }
+
+/* Warm reward shell only. No disc, sector, transform, transition or motion rules. */
+.yalda-campaign :is(.y-reward-section, .y-reward-panel) { color: var(--ink); }
+.yalda-campaign .y-reward-panel { background: var(--paper); border-color: var(--line); box-shadow: 0 12px 30px #4930220c; }
+.yalda-campaign.y-experience-dialog .y-reward-panel { background: transparent; box-shadow: none; }
+.yalda-campaign :is(.y-reward-title, .y-reward-chances, .y-reward-motion-note,
+  .y-reward-sound-status, .y-reward-status, .y-reward-manual, .y-reward-table) { color: var(--ink); }
+.yalda-campaign :is(.y-reward-eyebrow, .y-reward-distribution > summary,
+  .y-reward-table caption, .y-reward-table thead th, .y-reward-table td) { color: var(--burgundy); }
+.yalda-campaign :is(.y-reward-intro, .y-reward-tab-note, .y-reward-reset-note,
+  .y-reward-distribution-note) { color: var(--muted); }
+.yalda-campaign .y-reward-warning { color: var(--burgundy); background: #f4e7d4; border-color: #b99b7b; }
+.yalda-campaign :is(.y-reward-sound, .y-reward-action, .y-reward-restart, .y-social-secondary, .y-social-more, .y-social-link) {
+  color: var(--burgundy); background: var(--surface); border-color: #b99b7b; border-radius: 12px;
+}
+.yalda-campaign :is(.y-reward-sound, .y-reward-action, .y-reward-restart,
+  .y-social-secondary, .y-social-more):hover:not(:disabled) { background: #f2e4d2; }
+.yalda-campaign .y-reward-sound[aria-pressed="true"] { color: var(--cream); background: #244b35; border-color: #244b35; }
+.yalda-campaign .y-reward-sound[aria-pressed="true"]:hover:not(:disabled) { color: var(--cream); background: #193b28; }
+.yalda-campaign .y-reward-ticket { color: var(--burgundy); background: var(--surface); box-shadow: 0 8px 22px #49302210; }
+.yalda-campaign .y-reward-ticket-footer::before {
+  background: radial-gradient(circle at 0 50%, #fff8ee 6px, transparent 6.5px),
+    radial-gradient(circle at 100% 50%, #fff8ee 6px, transparent 6.5px);
+}
+.yalda-campaign :is(.y-reward-distribution, .y-reward-table th, .y-reward-table td) { border-color: var(--line); }
+
+/* Welcome and invitation flow: understated paper, readable optional actions. */
+.yalda-campaign :is(.y-welcome-copy, .y-welcome-body, .y-social-panel) { color: var(--ink); line-height: 1.9; }
+.yalda-campaign :is(.y-welcome-icon, .y-welcome-symbol) { color: var(--red); margin-bottom: 14px; }
+.yalda-campaign .y-social-panel { margin-top: 20px; padding: 22px; background: #f5ecdf; border: 1px solid var(--line); border-radius: 22px; }
+.yalda-campaign .y-social-title { margin-bottom: 10px; color: var(--burgundy); font-size: 20px; font-weight: 700; }
+.yalda-campaign :is(.y-social-body, .y-social-intro, .y-social-note, .y-welcome-note) { color: var(--muted); }
+.yalda-campaign :is(.y-welcome-actions, .y-social-actions, .y-social-card-actions, .y-social-preview-actions) { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 16px; }
+.yalda-campaign :is(.y-welcome-actions, .y-social-actions, .y-social-card-actions, .y-social-preview-actions) > :is(a, button) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; min-width: 0; padding: 11px 16px; font: inherit; font-size: 13px;
+  line-height: 1.8; text-align: center; white-space: normal; cursor: pointer; border-style: solid; border-width: 1px;
+}
+.yalda-campaign .y-social-card-preview {
+  display: block; width: min(100%, 240px); max-width: 240px; aspect-ratio: 9 / 16;
+  margin: 18px auto; object-fit: contain; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 14px;
+}
+.yalda-campaign .y-social-card-preview img { width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
+.yalda-campaign .y-social-preview { margin-block: 18px; }
+.yalda-campaign .y-social-preview > img { display: block; width: min(100%, 280px); height: auto; object-fit: contain; margin-inline: auto; border-radius: 3px; background: #fff8ee; box-shadow: 0 12px 30px #5b10281c, 0 2px 5px #78503a18; }
+.yalda-campaign .y-social-preview figcaption { color: var(--muted); margin-top: 10px; font-size: 12px; text-align: center; }
+.yalda-campaign .y-social-options { padding-top: 8px; border-top: 1px solid var(--line); }
+.yalda-campaign .y-social-options summary { color: var(--burgundy); min-height: 48px; padding-block: 10px; cursor: pointer; }
+.yalda-campaign .y-social-manual { display: grid; gap: 8px; color: var(--muted); }
+.yalda-campaign .y-social-manual textarea { width: 100%; min-height: 80px; padding: 12px; border: 1px solid #b99b7b; border-radius: 12px; font: inherit; }
+.yalda-campaign .y-social-status { color: var(--yalda-green); overflow-wrap: anywhere; }
+.yalda-campaign .y-wheel-section--hero :is(.y-wheel-badge, .y-wheel-steps li, .y-wheel-steps small, .y-wheel-step-number) {
+  color: var(--burgundy); border-color: #b99b7b;
+}
+
+/* Contrast-preserving states; never remove status, warning or result content. */
+.yalda-campaign :is(button, a, input, textarea, select, summary, [tabindex]):focus-visible,
+.yalda-campaign.y-experience-dialog :is(button, a, input, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid #8f1538; outline-offset: 4px;
+}
+.yalda-campaign :is(.y-wheel-action, .y-reward-spin, .y-reward-action, .y-reward-restart,
+  .y-reward-sound, .y-social-primary, .y-social-secondary, .y-social-more, .y-social-link, .y-welcome-start):is(:disabled, [aria-disabled="true"]) {
+  color: #6d5b50; background: #eadfce; border-color: #c4af94; opacity: 1; cursor: not-allowed;
+}
+@media (max-width: 640px) {
+  .yalda-campaign :is(.y-product-card, .tm-quote, .tm-rating) { border-radius: 24px 16px 24px 16px; }
+  .yalda-campaign .bs-photo img { border-radius: 32px 32px 18px 18px; }
+  .yalda-campaign .y-social-panel { padding: 16px; }
+  .yalda-campaign :is(.y-welcome-actions, .y-social-actions, .y-social-card-actions, .y-social-preview-actions) > :is(a, button) { flex: 1 1 160px; }
+}
+
+/* A short invitation needs its own compact shell, not the full poem's width. */
+.yalda-campaign.y-experience-dialog--intention {
+  --y-experience-width: 460px;
+  border-radius: 24px;
+  text-align: center;
+}
+.yalda-campaign.y-experience-dialog--intention > .y-experience-header {
+  display: block;
+  padding: 24px 28px 0;
+  background: transparent;
+  border: 0;
+  text-align: center;
+}
+.yalda-campaign.y-experience-dialog--intention .y-intention-mark {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 14px;
+  color: var(--burgundy);
+  background: #f1e3d0;
+  border: 1px solid #cfb58a;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 4px var(--paper);
+}
+.yalda-campaign.y-experience-dialog--intention .y-experience-title {
+  font-size: clamp(20px, 4.5vw, 24px);
+  line-height: 1.6;
+}
+.yalda-campaign.y-experience-dialog--intention .y-experience-description {
+  max-width: 340px;
+  margin: 8px auto 0;
+  font-size: 13px;
+}
+.yalda-campaign.y-experience-dialog--intention .y-experience-close {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+}
+.yalda-campaign.y-experience-dialog--intention .y-experience-close > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.yalda-campaign.y-experience-dialog--intention > .y-experience-body {
+  padding: 14px 28px 22px;
+  overflow-y: auto;
+}
+.yalda-campaign.y-experience-dialog--intention .y-welcome-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.9;
+}
+.yalda-campaign.y-experience-dialog--intention .y-welcome-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin: 18px 0 0;
+}
+.yalda-campaign.y-experience-dialog--intention .y-welcome-start {
+  width: 100%;
+  min-height: 50px;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 5px 14px #8f15381a;
+}
+.yalda-campaign.y-experience-dialog--intention .y-welcome-actions > .y-wheel-action {
+  width: 100%;
+  min-height: 44px;
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  font-weight: 500;
+}
+.yalda-campaign.y-experience-dialog--intention .y-welcome-actions > .y-wheel-action:hover {
+  color: var(--burgundy);
+  background: #f1e3d066;
+}
+
+/* Equal tracks remove inline-baseline drift and leave a real gap between CTAs. */
+.yalda-campaign.y-experience-dialog .y-wheel-reward-gateway {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 12px;
+}
+.yalda-campaign.y-experience-dialog .y-wheel-reward-gateway > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.yalda-campaign.y-experience-dialog .y-wheel-reward-gateway > button {
+  width: 100%;
+  min-height: 52px;
+  height: 100%;
+  margin: 0;
+  padding: 12px 14px;
+  align-self: stretch;
+  line-height: 1.8;
+}
+@media (max-width: 540px) {
+  .yalda-campaign.y-experience-dialog .y-wheel-reward-gateway {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto repeat(2, minmax(52px, 1fr)) auto;
+    gap: 10px;
+  }
+  .yalda-campaign.y-experience-dialog--intention > .y-experience-header { padding-inline: 20px; }
+  .yalda-campaign.y-experience-dialog--intention > .y-experience-body { padding-inline: 20px; }
+}
+
+/* Delivery is a separate short step; the approved intention shell stays unchanged. */
+.yalda-campaign.y-experience-dialog--delivery {
+  --y-experience-width: 460px;
+  border-radius: 24px;
+}
+.yalda-campaign.y-experience-dialog--delivery > .y-experience-header {
+  display: block;
+  padding: 24px 28px 14px;
+  text-align: center;
+}
+.yalda-campaign.y-experience-dialog--delivery .y-delivery-mark {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 12px;
+  color: var(--burgundy);
+  background: #f1e3d0;
+  border: 1px solid #cfb58a;
+  border-radius: 18px;
+}
+.yalda-campaign.y-experience-dialog--delivery .y-experience-title {
+  padding-inline: 30px;
+  font-size: clamp(18px, 4vw, 22px);
+}
+.yalda-campaign.y-experience-dialog--delivery .y-experience-description {
+  margin: 8px auto 0;
+  font-size: 13px;
+}
+.yalda-campaign.y-experience-dialog--delivery > .y-experience-body {
+  padding: 18px 24px 24px;
+}
+.yalda-campaign.y-experience-dialog--delivery .y-experience-close {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+}
+.yalda-campaign.y-experience-dialog--delivery .y-experience-close > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.yalda-campaign .y-reward-email-status {
+  margin-block: 16px;
+  padding: 18px;
+  border: 1px solid #cfb58a;
+  border-radius: 18px;
+  background: #f6eee1;
+}
+.yalda-campaign .y-reward-email-status h3 {
+  margin: 0 0 8px;
+  color: var(--burgundy);
+  font-size: 16px;
+}
+.yalda-campaign .y-reward-email-status .y-reward-email-delivery-state {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid #b99b7b;
+  border-radius: 12px;
+  background: #fffaf3;
+  color: #554235;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.65;
+}
+.yalda-campaign .y-reward-email-delivery-state svg {
+  flex: 0 0 19px;
+  width: 19px;
+  height: 19px;
+  margin-top: 2px;
+}
+.yalda-campaign .y-reward-email-delivery-state[data-delivery-status="pending"] {
+  border-color: #b99b7b;
+  background: #fff8e9;
+}
+.yalda-campaign .y-reward-email-delivery-state[data-delivery-status="sent"] {
+  border-color: #3c7652;
+  background: #eaf5ec;
+  color: #245c39;
+}
+.yalda-campaign .y-reward-email-delivery-state[data-delivery-status="failed"] {
+  border-color: #a64b46;
+  background: #fff0ed;
+  color: #8b302b;
+}
+.yalda-campaign .y-reward-email-status .y-reward-email-market-note {
+  margin: 0 0 12px;
+  color: #725d53;
+  font-size: 12px;
+  line-height: 1.75;
+}
+.yalda-campaign .y-reward-email-status p {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.9;
+}
+.yalda-campaign .y-reward-email-status .y-reward-show-code {
+  width: 100%;
+  min-height: 48px;
+}
+@media (max-width: 540px) {
+  .yalda-campaign.y-experience-dialog--delivery > .y-experience-header { padding-inline: 18px; }
+  .yalda-campaign.y-experience-dialog--delivery > .y-experience-body { padding-inline: 18px; }
+}

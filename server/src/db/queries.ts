@@ -1,5 +1,5 @@
 import { db } from "./index";
-import { createHash, createHmac, randomBytes } from "crypto";
+import { createHash, createHmac, randomBytes, randomInt } from "crypto";
 import { eq, and, sql, desc, lt, or, gte, lte } from "drizzle-orm";
 import { ENV } from "../config/env";
 import {
@@ -20,6 +20,9 @@ import {
   galleryLikes,
   contactMessages,
   newsletterSubscriptions,
+  yaldaWheelEmailResults,
+  yaldaRewardCoupons,
+  yaldaRewardSelections,
   worldCupCampaignSettings,
   worldCupFinalPredictions,
   worldCupLotteryDraws,
@@ -41,6 +44,8 @@ import {
   type NewGalleryLike,
   type NewContactMessage,
   type NewNewsletterSubscription,
+  type NewYaldaWheelEmailResult,
+  type NewYaldaRewardCoupon,
   type NewWorldCupPrediction,
   type NewWorldCupCampaignSettings,
 } from "./schema";
@@ -1740,6 +1745,247 @@ export const getNewsletterSubscriptionByEmail = async (email: string) => {
   return db.query.newsletterSubscriptions.findFirst({
     where: eq(newsletterSubscriptions.email, email),
   });
+};
+
+export const createYaldaWheelEmailResult = async (
+  data: NewYaldaWheelEmailResult
+) => {
+  const [record] = await db
+    .insert(yaldaWheelEmailResults)
+    .values(data)
+    .onConflictDoNothing()
+    .returning();
+  return (
+    record ??
+    (data.selectionId
+      ? await getYaldaWheelEmailResultBySelectionId(data.selectionId)
+      : await getYaldaWheelEmailResultByRequestId(data.requestId))
+  );
+};
+
+export const getYaldaWheelEmailResultByRequestId = async (requestId: string) =>
+  db.query.yaldaWheelEmailResults.findFirst({
+    where: eq(yaldaWheelEmailResults.requestId, requestId),
+  });
+
+export const updateYaldaWheelEmailResultDelivery = async (
+  id: string,
+  deliveryStatus: "pending" | "sent" | "failed"
+) => {
+  const [record] = await db
+    .update(yaldaWheelEmailResults)
+    .set({
+      deliveryStatus,
+      sentAt: deliveryStatus === "sent" ? new Date() : null,
+    })
+    .where(eq(yaldaWheelEmailResults.id, id))
+    .returning();
+  return record;
+};
+
+export const getYaldaWheelEmailResultBySelectionId = async (
+  selectionId: string
+) =>
+  db.query.yaldaWheelEmailResults.findFirst({
+    where: eq(yaldaWheelEmailResults.selectionId, selectionId),
+  });
+
+export const listYaldaWheelEmailResults = async () =>
+  db
+    .select({
+      id: yaldaWheelEmailResults.id,
+      email: yaldaWheelEmailResults.email,
+      result: yaldaWheelEmailResults.result,
+      selectionId: yaldaWheelEmailResults.selectionId,
+      couponCode: yaldaRewardSelections.codeSnapshot,
+      market: yaldaRewardSelections.marketSnapshot,
+      language: yaldaWheelEmailResults.language,
+      marketingConsent: yaldaWheelEmailResults.marketingConsent,
+      deliveryStatus: yaldaWheelEmailResults.deliveryStatus,
+      sentAt: yaldaWheelEmailResults.sentAt,
+      createdAt: yaldaWheelEmailResults.createdAt,
+    })
+    .from(yaldaWheelEmailResults)
+    .leftJoin(
+      yaldaRewardSelections,
+      eq(yaldaWheelEmailResults.selectionId, yaldaRewardSelections.id)
+    )
+    .orderBy(desc(yaldaWheelEmailResults.createdAt))
+    .limit(500);
+
+export const listYaldaRewardCoupons = async () =>
+  db
+    .select()
+    .from(yaldaRewardCoupons)
+    .orderBy(desc(yaldaRewardCoupons.createdAt));
+
+export const hasActiveYaldaRewardCoupon = async () => {
+  const now = new Date();
+  const [coupon] = await db
+    .select({ id: yaldaRewardCoupons.id })
+    .from(yaldaRewardCoupons)
+    .where(sql`
+      ${yaldaRewardCoupons.active} = true
+      AND ${yaldaRewardCoupons.sample} = false
+      AND (${yaldaRewardCoupons.validFrom} IS NULL OR ${yaldaRewardCoupons.validFrom} <= ${now})
+      AND (${yaldaRewardCoupons.validUntil} IS NULL OR ${yaldaRewardCoupons.validUntil} > ${now})
+      AND (${yaldaRewardCoupons.maxSelections} IS NULL OR ${yaldaRewardCoupons.selectionCount} < ${yaldaRewardCoupons.maxSelections})
+    `)
+    .limit(1);
+  return Boolean(coupon);
+};
+
+export const createYaldaRewardCoupon = async (data: NewYaldaRewardCoupon) => {
+  const [record] = await db.insert(yaldaRewardCoupons).values(data).returning();
+  return record;
+};
+
+export const updateYaldaRewardCoupon = async (
+  id: string,
+  data: Partial<NewYaldaRewardCoupon>
+) => {
+  const [record] = await db
+    .update(yaldaRewardCoupons)
+    .set(data)
+    .where(eq(yaldaRewardCoupons.id, id))
+    .returning();
+  return record;
+};
+
+export const deleteYaldaRewardCouponIfUnused = async (id: string) =>
+  db.transaction(async tx => {
+    const [deleted] = await tx
+      .delete(yaldaRewardCoupons)
+      .where(
+        and(
+          eq(yaldaRewardCoupons.id, id),
+          eq(yaldaRewardCoupons.selectionCount, 0)
+        )
+      )
+      .returning({ id: yaldaRewardCoupons.id });
+    if (deleted) return { deleted: true as const };
+
+    const [existing] = await tx
+      .select({ selectionCount: yaldaRewardCoupons.selectionCount })
+      .from(yaldaRewardCoupons)
+      .where(eq(yaldaRewardCoupons.id, id))
+      .limit(1);
+    return existing
+      ? { deleted: false as const, selectionCount: existing.selectionCount }
+      : null;
+  });
+
+export const selectYaldaRewardCoupon = async (requestId: string) =>
+  db.transaction(async tx => {
+    const findExisting = async () => {
+      const [existing] = await tx
+        .select({
+          selectionId: yaldaRewardSelections.id,
+          requestId: yaldaRewardSelections.requestId,
+          selectedAt: yaldaRewardSelections.selectedAt,
+          couponId: yaldaRewardSelections.couponId,
+          code: yaldaRewardSelections.codeSnapshot,
+          rewardKind: yaldaRewardSelections.rewardKindSnapshot,
+          market: yaldaRewardSelections.marketSnapshot,
+          percentOff: yaldaRewardSelections.percentOffSnapshot,
+          validUntil: yaldaRewardSelections.validUntilSnapshot,
+        })
+        .from(yaldaRewardSelections)
+        .innerJoin(
+          yaldaRewardCoupons,
+          eq(yaldaRewardSelections.couponId, yaldaRewardCoupons.id)
+        )
+        .where(eq(yaldaRewardSelections.requestId, requestId))
+        .limit(1);
+      return existing;
+    };
+
+    const beforeLock = await findExisting();
+    if (beforeLock) return beforeLock;
+
+    const now = new Date();
+    const available = await tx
+      .select()
+      .from(yaldaRewardCoupons)
+      .where(sql`
+        ${yaldaRewardCoupons.active} = true
+        AND ${yaldaRewardCoupons.sample} = false
+        AND (${yaldaRewardCoupons.validFrom} IS NULL OR ${yaldaRewardCoupons.validFrom} <= ${now})
+        AND (${yaldaRewardCoupons.validUntil} IS NULL OR ${yaldaRewardCoupons.validUntil} > ${now})
+        AND (${yaldaRewardCoupons.maxSelections} IS NULL OR ${yaldaRewardCoupons.selectionCount} < ${yaldaRewardCoupons.maxSelections})
+      `)
+      .for("update");
+
+    // Another request with this id may have completed while this transaction waited.
+    const afterLock = await findExisting();
+    if (afterLock) return afterLock;
+    if (available.length === 0) return null;
+
+    const totalWeight = available.reduce(
+      (total, coupon) => total + coupon.selectionWeight,
+      0
+    );
+    let remainingWeight = randomInt(totalWeight);
+    let chosen = available[available.length - 1];
+    for (const coupon of available) {
+      remainingWeight -= coupon.selectionWeight;
+      if (remainingWeight < 0) {
+        chosen = coupon;
+        break;
+      }
+    }
+
+    const [selection] = await tx
+      .insert(yaldaRewardSelections)
+      .values({
+        requestId,
+        couponId: chosen.id,
+        codeSnapshot: chosen.code,
+        rewardKindSnapshot: chosen.rewardKind,
+        marketSnapshot: chosen.market,
+        percentOffSnapshot: chosen.percentOff,
+        validUntilSnapshot: chosen.validUntil,
+      })
+      .returning();
+    const [updatedCoupon] = await tx
+      .update(yaldaRewardCoupons)
+      .set({ selectionCount: sql`${yaldaRewardCoupons.selectionCount} + 1` })
+      .where(eq(yaldaRewardCoupons.id, chosen.id))
+      .returning();
+    return {
+      selectionId: selection.id,
+      requestId: selection.requestId,
+      selectedAt: selection.selectedAt,
+      couponId: updatedCoupon.id,
+      code: selection.codeSnapshot,
+      rewardKind: selection.rewardKindSnapshot,
+      market: selection.marketSnapshot,
+      percentOff: selection.percentOffSnapshot,
+      validUntil: selection.validUntilSnapshot,
+    };
+  });
+
+export const getYaldaRewardSelection = async (selectionId: string) => {
+  const [selection] = await db
+    .select({
+      selectionId: yaldaRewardSelections.id,
+      requestId: yaldaRewardSelections.requestId,
+      selectedAt: yaldaRewardSelections.selectedAt,
+      couponId: yaldaRewardSelections.couponId,
+      code: yaldaRewardSelections.codeSnapshot,
+      rewardKind: yaldaRewardSelections.rewardKindSnapshot,
+      market: yaldaRewardSelections.marketSnapshot,
+      percentOff: yaldaRewardSelections.percentOffSnapshot,
+      validUntil: yaldaRewardSelections.validUntilSnapshot,
+    })
+    .from(yaldaRewardSelections)
+    .innerJoin(
+      yaldaRewardCoupons,
+      eq(yaldaRewardSelections.couponId, yaldaRewardCoupons.id)
+    )
+    .where(eq(yaldaRewardSelections.id, selectionId))
+    .limit(1);
+  return selection;
 };
 
 export const listNewsletterSubscriptions = async ({

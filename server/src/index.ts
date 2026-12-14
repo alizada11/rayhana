@@ -32,6 +32,7 @@ import dashboardRoutes from "./routes/dashboardRoutes";
 import authRoutes from "./routes/authRoutes";
 import homepageRoutes from "./routes/homepageRoutes";
 import worldCupCampaignRoutes from "./routes/worldCupCampaignRoutes";
+import yaldaWheelEmailRoutes from "./routes/yaldaWheelEmailRoutes";
 import communityRoutes from "./routes/communityRoutes";
 import { db } from "./db";
 import { blogPosts } from "./db/schema";
@@ -165,6 +166,7 @@ app.use("/api/contact", contactRoutes);
 app.use("/api/newsletter", newsletterRoutes);
 app.use("/api/pre-launch-reservations", preLaunchReservationRoutes);
 app.use("/api/world-cup-campaign", worldCupCampaignRoutes);
+app.use("/api/yalda-wheel-email", yaldaWheelEmailRoutes);
 app.use("/api/community", communityRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/auth", authRoutes);
@@ -201,10 +203,9 @@ Sitemap: ${base}/sitemap.xml
 // --------------------
 app.get("/sitemap.xml", async (_req, res) => {
   try {
-    const base = (ENV.FRONTEND_URL || "http://localhost:5173").replace(
-      /\/+$/,
-      ""
-    );
+    const base = (ENV.FRONTEND_URL || "http://localhost:5173")
+      .replace(/\/+$/, "")
+      .replace(/^(https?:\/\/)www\./i, "$1");
 
     const locales = ["en", "fa", "ps"] as const;
     const staticUrls = [
@@ -339,8 +340,15 @@ function getPublicBaseUrl(req: express.Request) {
     .split(",")
     .map(value => value.trim())
     .find(Boolean);
-  if (configured) return configured.replace(/\/+$/, "");
-  return `${req.protocol}://${req.get("host")}`;
+  // Use one stable public host for canonicals, Open Graph URLs, and sitemap
+  // entries, regardless of which host Google used to reach the page.
+  if (configured) {
+    return configured
+      .replace(/\/+$/, "")
+      .replace(/^(https?:\/\/)www\./i, "$1");
+  }
+  const host = req.get("host")?.replace(/^www\./i, "");
+  return `${req.protocol}://${host}`;
 }
 
 function injectSsrIntoTemplate(template: string, result: SsrRenderResult) {

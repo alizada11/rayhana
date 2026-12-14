@@ -4,6 +4,7 @@ import { type Language, type ProductId } from "@/blackfriday/redesign/data/catal
 import {
   displayDetectedCountry,
   formatLocationTemplate,
+  locationCopy,
 } from "@/blackfriday/redesign/data/locationCopy";
 import { regionalOfferCopy } from "@/blackfriday/redesign/data/regionalOffers";
 import {
@@ -44,6 +45,7 @@ export default function DirectStoreLinks({
   const featuredHeading = useRef<HTMLDivElement>(null);
   const guidanceId = `ds-guidance-${id}`;
   const c = directStoreCopy[language];
+  const location = locationCopy[language];
   const markets = getDirectMarketsForProduct(product);
   const selected = getDirectMarket(
     resolveDirectStoreMarket(
@@ -152,7 +154,7 @@ export default function DirectStoreLinks({
             </a>
           </>
         )}
-        {market === "AF" && product === "pot" && (
+        {campaign !== "yalda" && market === "AF" && product === "pot" && (
           <div className="ds-af-availability">
             <p className="ds-af-offer">
               <strong>{regionalOfferCopy[language].heroLine2}</strong>
@@ -212,7 +214,7 @@ export default function DirectStoreLinks({
         <div className="ds-af-section">
           <h3 className="font-serif">{c.af}</h3>
           {renderDestination("AF")}
-          {product === "pot" && (
+          {product === "pot" && campaign !== "yalda" && (
             <div className="ds-af-availability">
               <p className="ds-af-offer">
                 <strong>{regionalOfferCopy[language].heroLine2}</strong>
