@@ -1062,7 +1062,6 @@ export class NoActiveYaldaCouponsError extends Error {
 export type YaldaRewardCouponInput = {
   code: string;
   rewardKind: YaldaRewardKind;
-  market: YaldaRewardCoupon["market"];
   percentOff: number;
   selectionWeight: number;
   maxSelections: number | null;

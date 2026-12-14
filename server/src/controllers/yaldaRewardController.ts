@@ -37,7 +37,6 @@ const couponSchema = z
       "mandolineGift",
       "pot5Extra",
     ]),
-    market: z.enum(["US", "CA", "AU", "DE", "UK"]),
     percentOff: z.number().int().min(0).max(15),
     selectionWeight: z.number().int().min(1).max(100000),
     maxSelections: z.number().int().positive().nullable(),
@@ -163,6 +162,7 @@ export const createCoupon = async (req: Request, res: Response) => {
     const { validFrom, validUntil, ...data } = parsed.data;
     const record = await queries.createYaldaRewardCoupon({
       ...data,
+      market: "US",
       code: data.code.toUpperCase(),
       sample: false,
       selectionCount: 0,
@@ -186,19 +186,10 @@ export const updateCoupon = async (req: Request, res: Response) => {
     );
     if (!existing) return res.status(404).json({ error: "Coupon not found" });
     const value = parsed.data;
-    const changedCodeOrReward =
-      existing.code !== value.code.toUpperCase() ||
-      existing.rewardKind !== value.rewardKind ||
-      existing.market !== value.market ||
-      existing.percentOff !== value.percentOff;
-    if (existing.selectionCount > 0 && changedCodeOrReward) {
-      return res.status(409).json({
-        error: "This coupon has selections. Create a new code to change its terms.",
-      });
-    }
     const { validFrom, validUntil, ...data } = value;
     const record = await queries.updateYaldaRewardCoupon(existing.id, {
       ...data,
+      market: existing.market,
       code: data.code.toUpperCase(),
       sample: existing.sample && data.code.toUpperCase() === existing.code,
       validFrom: toDate(validFrom),

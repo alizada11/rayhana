@@ -45,7 +45,7 @@ export default function YaldaEmailForm({
       lang={language === "fa" ? "fa-AF" : language === "ps" ? "ps-AF" : "en"}
       dir={language === "en" ? "ltr" : "rtl"}
     >
-      <h3 id={`${id}-title`}>{copy.title}</h3>
+      <h3 id={`${id}-title`} className="font-serif">{copy.title}</h3>
       <p className="y-email-choice__intro">{copy.intro}</p>
       <p className="y-email-choice__unavailable" id={`${id}-unavailable`}>
         {copy.unavailable}

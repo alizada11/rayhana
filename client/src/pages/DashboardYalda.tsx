@@ -30,7 +30,6 @@ const statusClass: Record<string, string> = {
 type CouponFormState = {
   code: string;
   rewardKind: YaldaRewardCouponInput["rewardKind"];
-  market: YaldaRewardCouponInput["market"];
   percentOff: string;
   selectionWeight: string;
   maxSelections: string;
@@ -42,7 +41,6 @@ type CouponFormState = {
 const emptyCouponForm: CouponFormState = {
   code: "",
   rewardKind: "pot5",
-  market: "US",
   percentOff: "5",
   selectionWeight: "1",
   maxSelections: "",
@@ -65,12 +63,9 @@ const rewardLabels: Record<YaldaRewardCouponInput["rewardKind"], string> = {
   pot5Extra: "5% · Pot (alternate)",
 };
 
-const marketLabels: Record<YaldaRewardCouponInput["market"], string> = {
-  US: "Amazon US",
-  CA: "Amazon Canada",
-  AU: "Amazon Australia",
-  DE: "Amazon Germany",
-  UK: "Amazon UK",
+const marketLabels: Record<YaldaRewardCoupon["market"], string> = {
+  US: "Amazon US", CA: "Amazon Canada", AU: "Amazon Australia",
+  DE: "Amazon Germany", UK: "Amazon UK",
 };
 
 const toLocalDateTime = (value: string | null) => {
@@ -84,7 +79,6 @@ const toLocalDateTime = (value: string | null) => {
 const formFromCoupon = (coupon: YaldaRewardCoupon): CouponFormState => ({
   code: coupon.code,
   rewardKind: coupon.rewardKind,
-  market: coupon.market,
   percentOff: String(coupon.percentOff),
   selectionWeight: String(coupon.selectionWeight),
   maxSelections: coupon.maxSelections === null ? "" : String(coupon.maxSelections),
@@ -96,7 +90,6 @@ const formFromCoupon = (coupon: YaldaRewardCoupon): CouponFormState => ({
 const toCouponInput = (form: CouponFormState): YaldaRewardCouponInput => ({
   code: form.code.trim().toUpperCase(),
   rewardKind: form.rewardKind,
-  market: form.market,
   percentOff: Number(form.percentOff),
   selectionWeight: Number(form.selectionWeight),
   maxSelections: form.maxSelections.trim() ? Number(form.maxSelections) : null,
@@ -363,7 +356,6 @@ export default function DashboardYalda() {
                   autoCapitalize="characters"
                   className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono"
                   value={form.code}
-                  disabled={Boolean(editing && editing.selectionCount > 0)}
                   onChange={event => setForm(prev => ({ ...prev, code: event.target.value }))}
                 />
               </label>
@@ -372,7 +364,6 @@ export default function DashboardYalda() {
                 <select
                   className="w-full rounded-md border border-input bg-background px-3 py-2"
                   value={form.rewardKind}
-                  disabled={Boolean(editing && editing.selectionCount > 0)}
                   onChange={event => {
                     const rewardKind = event.target.value as CouponFormState["rewardKind"];
                     const percentOff = rewardKind === "mandolineGift" ? "0" : rewardKind.includes("15") ? "15" : rewardKind.includes("10") ? "10" : "5";
@@ -380,19 +371,6 @@ export default function DashboardYalda() {
                   }}
                 >
                   {Object.entries(rewardLabels).map(([value, label]) => (
-                    <option key={value} value={value}>{label}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="space-y-1 text-sm">
-                <span>Marketplace</span>
-                <select
-                  className="w-full rounded-md border border-input bg-background px-3 py-2"
-                  value={form.market}
-                  disabled={Boolean(editing && editing.selectionCount > 0)}
-                  onChange={event => setForm(prev => ({ ...prev, market: event.target.value as CouponFormState["market"] }))}
-                >
-                  {Object.entries(marketLabels).map(([value, label]) => (
                     <option key={value} value={value}>{label}</option>
                   ))}
                 </select>
@@ -462,7 +440,7 @@ export default function DashboardYalda() {
             </label>
             {editing?.selectionCount ? (
               <p className="text-xs text-muted-foreground">
-                Code, offer, and marketplace are locked after the first selection so the history stays accurate.
+                Previous selections keep their original code, offer, and marketplace in the result history.
               </p>
             ) : editing?.sample ? (
               <p className="text-xs text-muted-foreground">
@@ -496,7 +474,6 @@ export default function DashboardYalda() {
                 <tr>
                   <th className="px-4 py-3 font-medium">Code</th>
                   <th className="px-4 py-3 font-medium">Offer</th>
-                  <th className="px-4 py-3 font-medium">Marketplace</th>
                   <th className="px-4 py-3 font-medium">Weight</th>
                   <th className="px-4 py-3 font-medium">Selections</th>
                   <th className="px-4 py-3 font-medium">Validity</th>
@@ -512,7 +489,6 @@ export default function DashboardYalda() {
                       {coupon.sample && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 font-sans text-[11px] text-amber-900">Sample</span>}
                     </td>
                     <td className="px-4 py-3">{rewardLabels[coupon.rewardKind]}</td>
-                    <td className="px-4 py-3">{marketLabels[coupon.market]}</td>
                     <td className="px-4 py-3">{coupon.selectionWeight}</td>
                     <td className="px-4 py-3">{coupon.selectionCount} / {coupon.maxSelections ?? "∞"}</td>
                     <td className="px-4 py-3 text-muted-foreground">

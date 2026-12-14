@@ -17,10 +17,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import {
-  markets,
-  type Language,
-} from "@/blackfriday/redesign/data/yalda-wheel/catalog";
+import { type Language } from "@/blackfriday/redesign/data/yalda-wheel/catalog";
 import { createYaldaWheelSound } from "@/blackfriday/redesign/lib/yaldaWheelSound";
 import type { HafezFortune } from "@/blackfriday/redesign/data/yalda-wheel/hafezFortunes";
 import YaldaSharePanel from "./YaldaSharePanel";
@@ -92,6 +89,33 @@ const initialState: RewardState = {
   spinsRemaining: 0,
 };
 
+const YALDA_REWARD_STORAGE_KEY = "rayhana:yalda-reward-selection";
+
+function readSavedSelection(): YaldaRewardSelection | null {
+  try {
+    const raw = window.localStorage.getItem(YALDA_REWARD_STORAGE_KEY);
+    if (!raw) return null;
+    const value = JSON.parse(raw) as Partial<YaldaRewardSelection>;
+    if (
+      typeof value.selectionId !== "string" ||
+      typeof value.code !== "string" ||
+      typeof value.rewardKind !== "string" ||
+      typeof value.market !== "string"
+    ) return null;
+    return value as YaldaRewardSelection;
+  } catch {
+    return null;
+  }
+}
+
+function saveSelection(selection: YaldaRewardSelection) {
+  try {
+    window.localStorage.setItem(YALDA_REWARD_STORAGE_KEY, JSON.stringify(selection));
+  } catch {
+    // Keep the result available for the current page even if browser storage is blocked.
+  }
+}
+
 function ensureRewardSegment(
   segments: YaldaWheelSegment[],
   kind: RewardKind
@@ -153,6 +177,25 @@ export function useYaldaRewardWheel(language: Language) {
     void getYaldaCouponAvailability()
       .then(availability => {
         if (!active()) return;
+        const savedSelection = readSavedSelection();
+        if (savedSelection) {
+          const segments = ensureRewardSegment(
+            createYaldaWheelSegments(availability.weights),
+            savedSelection.rewardKind
+          );
+          commit({
+            ...initialState,
+            phase: "complete",
+            selected: savedSelection.rewardKind,
+            selection: savedSelection,
+            segments,
+            restored: true,
+            spinLimit: availability.spinLimit,
+            spinsUsed: availability.spinsUsed,
+            spinsRemaining: availability.spinsRemaining,
+          });
+          return;
+        }
         commit({
           ...initialState,
           phase: !availability.available
@@ -256,6 +299,7 @@ export function useYaldaRewardWheel(language: Language) {
     try {
       const result = await requestYaldaRewardSelection(newWheelRequestId());
       if (!active()) return false;
+      saveSelection(result.selection);
       animate(result.selection, requestMotion, skipMotion, {
         spinLimit: result.spinLimit,
         spinsUsed: result.spinsUsed,
@@ -340,10 +384,6 @@ export function YaldaRewardTicket({
   const card = getYaldaRewardCard(kind, language);
   const code = selection.code;
   const copy = yaldaRewardCopy[language];
-  const market = markets.find(item => item.id === selection.market);
-  const marketName = market
-    ? `${language === "en" ? "Amazon" : language === "fa" ? "آمازون" : "امازون"} ${market.country[language]}`
-    : selection.market;
   return (
     <article
       className="y-reward-ticket y-reward-ticket--coupon"
@@ -352,7 +392,7 @@ export function YaldaRewardTicket({
         <span>RAYHANA</span>
         <span className="y-reward-ticket-stamp">{copy.resultLabel}</span>
       </div>
-      <h3 className="y-reward-ticket-title">{card.title}</h3>
+      <h3 className="y-reward-ticket-title font-serif">{card.title}</h3>
       <p className="y-reward-amount" dir="ltr">
         {card.amount}
       </p>
@@ -363,7 +403,6 @@ export function YaldaRewardTicket({
         </div>
       )}
       <div className="y-reward-ticket-footer">
-        <p>{copy.marketLabel}: {marketName}</p>
         <p>{copy.resultWarning}</p>
         {selection.validUntil && (
           <p>
@@ -643,7 +682,9 @@ export default function YaldaRewardWheel({
           ? copy.unavailable
           : wheel.phase === "ready" || wheel.phase === "complete"
             ? wheel.spinsRemaining > 0
-              ? copy.spinsRemaining.replace("{count}", rewardFormatNumber(wheel.spinsRemaining, language))
+              ? language === "fa" && wheel.spinsRemaining === 1
+                ? copy.spinsRemainingOne
+                : copy.spinsRemaining.replace("{count}", rewardFormatNumber(wheel.spinsRemaining, language))
               : copy.spinLimitReached
             : "";
 
@@ -659,7 +700,7 @@ export default function YaldaRewardWheel({
       <div className="y-reward-panel">
         <header className="y-reward-heading">
           <p className="y-reward-eyebrow">{copy.eyebrow}</p>
-          <h2 className="y-reward-title" id={titleId}>
+          <h2 className="y-reward-title font-serif" id={titleId}>
             {copy.title}
           </h2>
         </header>

@@ -2093,7 +2093,7 @@ export const selectYaldaRewardCoupon = async (
         couponId: chosen.id,
         codeSnapshot: chosen.code,
         rewardKindSnapshot: chosen.rewardKind,
-        marketSnapshot: chosen.market,
+        marketSnapshot: (["US", "CA", "AU", "DE", "UK"] as const)[randomInt(5)],
         percentOffSnapshot: chosen.percentOff,
         validUntilSnapshot: chosen.validUntil,
       })
