@@ -206,13 +206,8 @@ export const deleteCoupon = async (req: Request, res: Response) => {
   const parsed = z.string().uuid().safeParse(req.params.id);
   if (!parsed.success) return res.status(400).json({ error: "Invalid coupon id" });
   try {
-    const result = await queries.deleteYaldaRewardCouponIfUnused(parsed.data);
+    const result = await queries.deleteYaldaRewardCoupon(parsed.data);
     if (!result) return res.status(404).json({ error: "Coupon not found" });
-    if (!result.deleted) {
-      return res.status(409).json({
-        error: "This coupon has already been selected. Deactivate it to keep its history.",
-      });
-    }
     return res.status(200).json({ deleted: true });
   } catch (error) {
     console.error("Could not delete Yalda reward coupon", error);

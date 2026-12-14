@@ -1940,27 +1940,19 @@ export const updateYaldaRewardCoupon = async (
   return record;
 };
 
-export const deleteYaldaRewardCouponIfUnused = async (id: string) =>
+export const deleteYaldaRewardCoupon = async (id: string) =>
   db.transaction(async tx => {
+    // Selection snapshots are tied to the coupon by a restrictive foreign key.
+    // An explicit admin delete removes those spin records before the coupon.
+    await tx
+      .delete(yaldaRewardSelections)
+      .where(eq(yaldaRewardSelections.couponId, id));
     const [deleted] = await tx
       .delete(yaldaRewardCoupons)
-      .where(
-        and(
-          eq(yaldaRewardCoupons.id, id),
-          eq(yaldaRewardCoupons.selectionCount, 0)
-        )
-      )
+      .where(eq(yaldaRewardCoupons.id, id))
       .returning({ id: yaldaRewardCoupons.id });
     if (deleted) return { deleted: true as const };
-
-    const [existing] = await tx
-      .select({ selectionCount: yaldaRewardCoupons.selectionCount })
-      .from(yaldaRewardCoupons)
-      .where(eq(yaldaRewardCoupons.id, id))
-      .limit(1);
-    return existing
-      ? { deleted: false as const, selectionCount: existing.selectionCount }
-      : null;
+    return null;
   });
 
 export const selectYaldaRewardCoupon = async (

@@ -167,7 +167,7 @@ export default function DashboardYalda() {
       });
       toast.success("Coupon deleted");
     },
-    onError: () => toast.error("Could not delete this coupon. Used coupons must be deactivated."),
+    onError: () => toast.error("Could not delete this coupon."),
   });
 
   const openNewCoupon = () => {
@@ -196,11 +196,10 @@ export default function DashboardYalda() {
   };
 
   const confirmDeleteCoupon = (coupon: YaldaRewardCoupon) => {
-    if (coupon.selectionCount > 0) {
-      toast.error("This coupon has already been selected. Deactivate it to keep its history.");
-      return;
-    }
-    if (window.confirm(`Delete coupon ${coupon.code}? This cannot be undone.`)) {
+    const historyWarning = coupon.selectionCount > 0
+      ? ` This also permanently deletes its ${coupon.selectionCount} saved spin result${coupon.selectionCount === 1 ? "" : "s"}.`
+      : "";
+    if (window.confirm(`Delete coupon ${coupon.code}? This cannot be undone.${historyWarning}`)) {
       removeCoupon.mutate(coupon.id);
     }
   };
@@ -509,8 +508,8 @@ export default function DashboardYalda() {
                         size="sm"
                         variant="outline"
                         className="ml-2 text-destructive hover:text-destructive"
-                        title={coupon.selectionCount > 0 ? "Deactivate this used coupon to preserve its selection history" : "Delete coupon"}
-                        disabled={coupon.selectionCount > 0 || removeCoupon.isPending}
+                        title="Delete coupon"
+                        disabled={removeCoupon.isPending}
                         onClick={() => confirmDeleteCoupon(coupon)}
                       >
                         {removeCoupon.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Trash2 className="mr-1 h-4 w-4" />}
