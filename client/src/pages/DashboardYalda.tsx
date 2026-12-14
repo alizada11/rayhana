@@ -19,6 +19,7 @@ import {
 } from "@/blackfriday/redesign/data/yalda-wheel/yaldaRewards";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import axios from "axios";
 
 const statusClass: Record<string, string> = {
   sent: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200",
@@ -104,6 +105,18 @@ const toCouponInput = (form: CouponFormState): YaldaRewardCouponInput => ({
   validUntil: form.validUntil ? new Date(form.validUntil).toISOString() : null,
 });
 
+const couponSaveError = (error: unknown) => {
+  if (axios.isAxiosError<{ error?: string }>(error)) {
+    const message = error.response?.data?.error;
+    if (message === "Invalid coupon details")
+      return "Coupon details are invalid. Check the code, offer, discount, weight, and dates.";
+    if (message === "Coupon code already exists")
+      return "A coupon with this code already exists for that marketplace.";
+    if (message) return message;
+  }
+  return "Could not save coupon. Check the code and its terms.";
+};
+
 export default function DashboardYalda() {
   const queryClient = useQueryClient();
   const [formOpen, setFormOpen] = useState(false);
@@ -151,7 +164,7 @@ export default function DashboardYalda() {
       setForm(emptyCouponForm);
       toast.success("Coupon saved");
     },
-    onError: () => toast.error("Could not save coupon. Check the code and its terms."),
+    onError: error => toast.error(couponSaveError(error)),
   });
   const removeCoupon = useMutation({
     mutationFn: deleteYaldaRewardCouponAdmin,

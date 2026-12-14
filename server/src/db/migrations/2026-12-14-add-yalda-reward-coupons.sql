@@ -14,11 +14,11 @@ CREATE TABLE IF NOT EXISTS "yalda_reward_coupons" (
   "created_at" timestamp DEFAULT now() NOT NULL,
   "updated_at" timestamp DEFAULT now() NOT NULL,
   CONSTRAINT "yalda_reward_coupons_kind_check"
-    CHECK ("reward_kind" IN ('pot5', 'mandoline5', 'pot10', 'mandoline10', 'single15', 'combo15', 'pot5Extra')),
+    CHECK ("reward_kind" IN ('both5', 'both10', 'pot15', 'mandolineGift', 'pot5', 'mandoline5', 'pot10', 'mandoline10', 'single15', 'combo15', 'pot5Extra')),
   CONSTRAINT "yalda_reward_coupons_market_check"
     CHECK ("market" IN ('US', 'CA', 'AU', 'DE', 'UK')),
   CONSTRAINT "yalda_reward_coupons_discount_check"
-    CHECK ("percent_off" IN (5, 10, 15)),
+    CHECK ("percent_off" IN (0, 5, 10, 15)),
   CONSTRAINT "yalda_reward_coupons_weight_check"
     CHECK ("selection_weight" > 0 AND "selection_count" >= 0 AND ("max_selections" IS NULL OR "max_selections" > 0)),
   CONSTRAINT "yalda_reward_coupons_sample_inactive_check"
