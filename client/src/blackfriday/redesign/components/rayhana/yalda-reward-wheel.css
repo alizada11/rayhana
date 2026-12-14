@@ -147,7 +147,7 @@
   filter: drop-shadow(0 2px 2px #210811);
 }
 .yalda-campaign .y-reward-slice-amount {
-  font-size: 28px;
+  font-size: 22px;
   font-family: inherit;
   font-weight: 900;
 }
@@ -156,7 +156,7 @@
   font-weight: 800;
 }
 .yalda-campaign .y-reward-slice-label {
-  font-size: 12px;
+  font-size: 10px;
   font-family: inherit;
   font-weight: 700;
 }

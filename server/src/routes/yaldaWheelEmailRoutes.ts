@@ -14,7 +14,7 @@ const deliveryLimiter = rateLimit({
 }) as unknown as RequestHandler;
 const spinLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
-  max: 20,
+  max: 1000,
   standardHeaders: true,
   legacyHeaders: false,
 }) as unknown as RequestHandler;
@@ -22,6 +22,8 @@ const spinLimiter = rateLimit({
 router.get("/availability", rewardController.availability);
 router.post("/spin", spinLimiter, rewardController.spin);
 router.post("/result", deliveryLimiter, controller.deliverResult);
+router.get("/admin/settings", requireAuth(), requireAdmin, rewardController.getSpinLimit);
+router.patch("/admin/settings", requireAuth(), requireAdmin, rewardController.updateSpinLimit);
 router.get("/admin/results", requireAuth(), requireAdmin, controller.listResults);
 router.get(
   "/admin/coupons",

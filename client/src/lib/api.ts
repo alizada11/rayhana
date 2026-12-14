@@ -989,12 +989,16 @@ export type YaldaWheelEmailResult = {
 };
 
 export type YaldaRewardKind =
+  | "both5"
+  | "both10"
   | "pot5"
   | "mandoline5"
   | "pot10"
   | "mandoline10"
   | "single15"
+  | "pot15"
   | "combo15"
+  | "mandolineGift"
   | "pot5Extra";
 
 export type YaldaRewardSelection = {
@@ -1008,6 +1012,28 @@ export type YaldaRewardSelection = {
   percentOff: number;
   validUntil: string | null;
 };
+
+export type YaldaWheelSpinStatus = {
+  spinLimit: number;
+  spinsUsed: number;
+  spinsRemaining: number;
+};
+
+export type YaldaWheelSpinResponse = YaldaWheelSpinStatus & {
+  selection: YaldaRewardSelection;
+};
+
+export class YaldaIpSpinLimitError extends Error {
+  spinLimit: number;
+  spinsUsed: number;
+
+  constructor(spinLimit = 1, spinsUsed = spinLimit) {
+    super("This IP address has reached the Yalda wheel spin limit");
+    this.name = "YaldaIpSpinLimitError";
+    this.spinLimit = spinLimit;
+    this.spinsUsed = spinsUsed;
+  }
+}
 
 export type YaldaRewardCoupon = {
   id: string;
@@ -1047,20 +1073,36 @@ export type YaldaRewardCouponInput = {
 
 export const getYaldaCouponAvailability = async () => {
   const { data } = await api.get("/yalda-wheel-email/availability");
-  return data as { available: boolean };
+  return data as {
+    available: boolean;
+    weights: Partial<Record<YaldaRewardKind, number>>;
+  } & YaldaWheelSpinStatus;
 };
 
 export const requestYaldaRewardSelection = async (requestId: string) => {
   try {
     const { data } = await api.post("/yalda-wheel-email/spin", { requestId });
-    return data as YaldaRewardSelection;
+    return data as YaldaWheelSpinResponse;
   } catch (error) {
-    const response = (error as { response?: { data?: { code?: string } } })
-      .response;
+    const response = (error as {
+      response?: { data?: { code?: string; spinLimit?: number; spinsUsed?: number } };
+    }).response;
     if (response?.data?.code === "NO_ACTIVE_COUPONS")
       throw new NoActiveYaldaCouponsError();
+    if (response?.data?.code === "IP_SPIN_LIMIT_REACHED")
+      throw new YaldaIpSpinLimitError(response.data.spinLimit, response.data.spinsUsed);
     throw error;
   }
+};
+
+export const getYaldaWheelSpinLimitAdmin = async () => {
+  const { data } = await api.get("/yalda-wheel-email/admin/settings");
+  return data as { maxSpinsPerIp: number };
+};
+
+export const updateYaldaWheelSpinLimitAdmin = async (maxSpinsPerIp: number) => {
+  const { data } = await api.patch("/yalda-wheel-email/admin/settings", { maxSpinsPerIp });
+  return data as { maxSpinsPerIp: number };
 };
 
 export const getYaldaRewardCouponsAdmin = async () => {

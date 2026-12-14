@@ -100,7 +100,7 @@ export const yaldaWheelEmailResults = pgTable(
     ),
     resultCheck: check(
       "yalda_wheel_email_results_result_check",
-      sql`${table.result} IN ('pot5', 'mandoline5', 'pot10', 'mandoline10', 'single15', 'combo15', 'mandolineGift', 'pot5Extra')`
+      sql`${table.result} IN ('both5', 'both10', 'pot15', 'mandolineGift', 'pot5', 'mandoline5', 'pot10', 'mandoline10', 'single15', 'combo15', 'pot5Extra')`
     ),
   })
 );
@@ -138,7 +138,7 @@ export const yaldaRewardCoupons = pgTable(
     ),
     rewardKindCheck: check(
       "yalda_reward_coupons_kind_check",
-      sql`${table.rewardKind} IN ('pot5', 'mandoline5', 'pot10', 'mandoline10', 'single15', 'combo15', 'pot5Extra')`
+      sql`${table.rewardKind} IN ('both5', 'both10', 'pot15', 'mandolineGift', 'pot5', 'mandoline5', 'pot10', 'mandoline10', 'single15', 'combo15', 'pot5Extra')`
     ),
     marketCheck: check(
       "yalda_reward_coupons_market_check",
@@ -146,7 +146,7 @@ export const yaldaRewardCoupons = pgTable(
     ),
     discountCheck: check(
       "yalda_reward_coupons_discount_check",
-      sql`${table.percentOff} IN (5, 10, 15)`
+      sql`${table.percentOff} IN (0, 5, 10, 15)`
     ),
     weightCheck: check(
       "yalda_reward_coupons_weight_check",
@@ -180,6 +180,44 @@ export const yaldaRewardSelections = pgTable(
     ),
     couponIdx: index("yalda_reward_selections_coupon_idx").on(table.couponId),
     selectedIdx: index("yalda_reward_selections_selected_idx").on(table.selectedAt),
+  })
+);
+
+export const yaldaWheelSettings = pgTable(
+  "yalda_wheel_settings",
+  {
+    id: integer("id").primaryKey(),
+    maxSpinsPerIp: integer("max_spins_per_ip").notNull().default(1),
+    ipHashSecret: text("ip_hash_secret").notNull(),
+    updatedAt: timestamp("updated_at", { mode: "date" })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  table => ({
+    singletonCheck: check("yalda_wheel_settings_singleton_check", sql`${table.id} = 1`),
+    spinLimitCheck: check(
+      "yalda_wheel_settings_spin_limit_check",
+      sql`${table.maxSpinsPerIp} BETWEEN 1 AND 1000`
+    ),
+  })
+);
+
+export const yaldaWheelIpSpinCounts = pgTable(
+  "yalda_wheel_ip_spin_counts",
+  {
+    ipHash: text("ip_hash").primaryKey(),
+    spinsUsed: integer("spins_used").notNull().default(0),
+    updatedAt: timestamp("updated_at", { mode: "date" })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  table => ({
+    spinsUsedCheck: check(
+      "yalda_wheel_ip_spin_counts_used_check",
+      sql`${table.spinsUsed} >= 0`
+    ),
   })
 );
 

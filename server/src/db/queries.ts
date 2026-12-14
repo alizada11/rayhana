@@ -23,6 +23,8 @@ import {
   yaldaWheelEmailResults,
   yaldaRewardCoupons,
   yaldaRewardSelections,
+  yaldaWheelSettings,
+  yaldaWheelIpSpinCounts,
   worldCupCampaignSettings,
   worldCupFinalPredictions,
   worldCupLotteryDraws,
@@ -1813,6 +1815,60 @@ export const listYaldaWheelEmailResults = async () =>
     .orderBy(desc(yaldaWheelEmailResults.createdAt))
     .limit(500);
 
+const ensureYaldaWheelSettings = async () => {
+  await db
+    .insert(yaldaWheelSettings)
+    .values({
+      id: 1,
+      maxSpinsPerIp: 1,
+      ipHashSecret: randomBytes(32).toString("hex"),
+    })
+    .onConflictDoNothing();
+  const settings = await db.query.yaldaWheelSettings.findFirst({
+    where: eq(yaldaWheelSettings.id, 1),
+  });
+  if (!settings) throw new Error("Yalda wheel settings could not be initialized");
+  return settings;
+};
+
+export const getYaldaWheelSpinLimit = async () => {
+  const settings = await ensureYaldaWheelSettings();
+  return settings.maxSpinsPerIp;
+};
+
+export const saveYaldaWheelSpinLimit = async (maxSpinsPerIp: number) => {
+  await ensureYaldaWheelSettings();
+  const [settings] = await db
+    .update(yaldaWheelSettings)
+    .set({ maxSpinsPerIp })
+    .where(eq(yaldaWheelSettings.id, 1))
+    .returning({ maxSpinsPerIp: yaldaWheelSettings.maxSpinsPerIp });
+  return settings.maxSpinsPerIp;
+};
+
+const yaldaIpHash = (ipAddress: string, secret: string) => {
+  const normalized = ipAddress
+    .trim()
+    .toLowerCase()
+    .replace(/^::ffff:/, "");
+  if (!normalized) throw new Error("Client IP address is unavailable");
+  return createHmac("sha256", secret).update(normalized).digest("hex");
+};
+
+export const getYaldaWheelIpSpinStatus = async (ipAddress: string) => {
+  const settings = await ensureYaldaWheelSettings();
+  const ipHash = yaldaIpHash(ipAddress, settings.ipHashSecret);
+  const usage = await db.query.yaldaWheelIpSpinCounts.findFirst({
+    where: eq(yaldaWheelIpSpinCounts.ipHash, ipHash),
+  });
+  const spinsUsed = usage?.spinsUsed ?? 0;
+  return {
+    spinLimit: settings.maxSpinsPerIp,
+    spinsUsed,
+    spinsRemaining: Math.max(0, settings.maxSpinsPerIp - spinsUsed),
+  };
+};
+
 export const listYaldaRewardCoupons = async () =>
   db
     .select()
@@ -1833,6 +1889,38 @@ export const hasActiveYaldaRewardCoupon = async () => {
     `)
     .limit(1);
   return Boolean(coupon);
+};
+
+export const getActiveYaldaRewardCouponWeights = async () => {
+  const now = new Date();
+  const rows = await db
+    .select({
+      rewardKind: yaldaRewardCoupons.rewardKind,
+      weight: sql<number>`sum(${yaldaRewardCoupons.selectionWeight})::int`,
+    })
+    .from(yaldaRewardCoupons)
+    .where(sql`
+      ${yaldaRewardCoupons.active} = true
+      AND ${yaldaRewardCoupons.sample} = false
+      AND (${yaldaRewardCoupons.validFrom} IS NULL OR ${yaldaRewardCoupons.validFrom} <= ${now})
+      AND (${yaldaRewardCoupons.validUntil} IS NULL OR ${yaldaRewardCoupons.validUntil} > ${now})
+      AND (${yaldaRewardCoupons.maxSelections} IS NULL OR ${yaldaRewardCoupons.selectionCount} < ${yaldaRewardCoupons.maxSelections})
+    `)
+    .groupBy(yaldaRewardCoupons.rewardKind);
+  const activeKinds = new Set(rows.map(row => row.rewardKind));
+  const groups = [
+    { weight: 120, kinds: ["pot5", "pot5Extra"] },
+    { weight: 100, kinds: ["pot10", "mandoline10"] },
+    { weight: 40, kinds: ["single15"] },
+    { weight: 40, kinds: ["combo15"] },
+    { weight: 60, kinds: ["mandoline5"] },
+  ];
+  const weights: Record<string, number> = {};
+  for (const group of groups) {
+    const availableKind = group.kinds.find(kind => activeKinds.has(kind));
+    if (availableKind) weights[availableKind] = group.weight;
+  }
+  return { available: Object.keys(weights).length > 0, weights };
 };
 
 export const createYaldaRewardCoupon = async (data: NewYaldaRewardCoupon) => {
@@ -1875,8 +1963,36 @@ export const deleteYaldaRewardCouponIfUnused = async (id: string) =>
       : null;
   });
 
-export const selectYaldaRewardCoupon = async (requestId: string) =>
-  db.transaction(async tx => {
+export const selectYaldaRewardCoupon = async (
+  requestId: string,
+  ipAddress: string
+) => {
+  const currentSettings = await ensureYaldaWheelSettings();
+  const ipHash = yaldaIpHash(ipAddress, currentSettings.ipHashSecret);
+  return db.transaction(async tx => {
+    const [settings] = await tx
+      .select()
+      .from(yaldaWheelSettings)
+      .where(eq(yaldaWheelSettings.id, 1))
+      .for("share");
+    if (!settings) throw new Error("Yalda wheel settings are unavailable");
+
+    await tx
+      .insert(yaldaWheelIpSpinCounts)
+      .values({ ipHash, spinsUsed: 0 })
+      .onConflictDoNothing();
+    const [usage] = await tx
+      .select()
+      .from(yaldaWheelIpSpinCounts)
+      .where(eq(yaldaWheelIpSpinCounts.ipHash, ipHash))
+      .for("update");
+    if (!usage) throw new Error("Yalda wheel spin count is unavailable");
+
+    const spinStatus = (spinsUsed: number) => ({
+      spinLimit: settings.maxSpinsPerIp,
+      spinsUsed,
+      spinsRemaining: Math.max(0, settings.maxSpinsPerIp - spinsUsed),
+    });
     const findExisting = async () => {
       const [existing] = await tx
         .select({
@@ -1901,7 +2017,14 @@ export const selectYaldaRewardCoupon = async (requestId: string) =>
     };
 
     const beforeLock = await findExisting();
-    if (beforeLock) return beforeLock;
+    if (beforeLock) return { selection: beforeLock, ...spinStatus(usage.spinsUsed) };
+
+    if (usage.spinsUsed >= settings.maxSpinsPerIp) {
+      return {
+        limitReached: true as const,
+        ...spinStatus(usage.spinsUsed),
+      };
+    }
 
     const now = new Date();
     const available = await tx
@@ -1918,18 +2041,46 @@ export const selectYaldaRewardCoupon = async (requestId: string) =>
 
     // Another request with this id may have completed while this transaction waited.
     const afterLock = await findExisting();
-    if (afterLock) return afterLock;
+    if (afterLock) return { selection: afterLock, ...spinStatus(usage.spinsUsed) };
     if (available.length === 0) return null;
 
-    const totalWeight = available.reduce(
+    const groups = [
+      { weight: 120, kinds: ["pot5", "pot5Extra"] },
+      { weight: 100, kinds: ["pot10", "mandoline10"] },
+      { weight: 40, kinds: ["single15"] },
+      { weight: 40, kinds: ["combo15"] },
+      { weight: 60, kinds: ["mandoline5"] },
+    ];
+    const availableGroups = groups
+      .map(group => ({
+        ...group,
+        coupons: available.filter(coupon => group.kinds.includes(coupon.rewardKind)),
+      }))
+      .filter(group => group.coupons.length > 0);
+    if (availableGroups.length === 0) return null;
+    const totalGroupWeight = availableGroups.reduce(
+      (total, group) => total + group.weight,
+      0
+    );
+    let remainingGroupWeight = randomInt(totalGroupWeight);
+    let chosenGroup = availableGroups[availableGroups.length - 1];
+    for (const group of availableGroups) {
+      remainingGroupWeight -= group.weight;
+      if (remainingGroupWeight < 0) {
+        chosenGroup = group;
+        break;
+      }
+    }
+
+    const totalCouponWeight = chosenGroup.coupons.reduce(
       (total, coupon) => total + coupon.selectionWeight,
       0
     );
-    let remainingWeight = randomInt(totalWeight);
-    let chosen = available[available.length - 1];
-    for (const coupon of available) {
-      remainingWeight -= coupon.selectionWeight;
-      if (remainingWeight < 0) {
+    let remainingCouponWeight = randomInt(totalCouponWeight);
+    let chosen = chosenGroup.coupons[chosenGroup.coupons.length - 1];
+    for (const coupon of chosenGroup.coupons) {
+      remainingCouponWeight -= coupon.selectionWeight;
+      if (remainingCouponWeight < 0) {
         chosen = coupon;
         break;
       }
@@ -1952,18 +2103,27 @@ export const selectYaldaRewardCoupon = async (requestId: string) =>
       .set({ selectionCount: sql`${yaldaRewardCoupons.selectionCount} + 1` })
       .where(eq(yaldaRewardCoupons.id, chosen.id))
       .returning();
+    const [updatedUsage] = await tx
+      .update(yaldaWheelIpSpinCounts)
+      .set({ spinsUsed: sql`${yaldaWheelIpSpinCounts.spinsUsed} + 1` })
+      .where(eq(yaldaWheelIpSpinCounts.ipHash, ipHash))
+      .returning({ spinsUsed: yaldaWheelIpSpinCounts.spinsUsed });
     return {
-      selectionId: selection.id,
-      requestId: selection.requestId,
-      selectedAt: selection.selectedAt,
-      couponId: updatedCoupon.id,
-      code: selection.codeSnapshot,
-      rewardKind: selection.rewardKindSnapshot,
-      market: selection.marketSnapshot,
-      percentOff: selection.percentOffSnapshot,
-      validUntil: selection.validUntilSnapshot,
+      selection: {
+        selectionId: selection.id,
+        requestId: selection.requestId,
+        selectedAt: selection.selectedAt,
+        couponId: updatedCoupon.id,
+        code: selection.codeSnapshot,
+        rewardKind: selection.rewardKindSnapshot,
+        market: selection.marketSnapshot,
+        percentOff: selection.percentOffSnapshot,
+        validUntil: selection.validUntilSnapshot,
+      },
+      ...spinStatus(updatedUsage.spinsUsed),
     };
   });
+};
 
 export const getYaldaRewardSelection = async (selectionId: string) => {
   const [selection] = await db

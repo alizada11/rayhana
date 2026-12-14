@@ -1,20 +1,24 @@
 import type { Language } from "@/blackfriday/redesign/data/yalda-wheel/catalog";
 
-export const REWARD_SECTOR_COUNT = 7;
+export const REWARD_SECTOR_COUNT = 5;
 export const REWARD_SPIN_DURATION_MS = 4800;
 export const REWARD_SPIN_FULL_TURNS = 6;
 
 export type RewardKind =
+  | "both5"
+  | "both10"
   | "pot5"
   | "mandoline5"
   | "pot10"
   | "mandoline10"
   | "single15"
+  | "pot15"
   | "combo15"
+  | "mandolineGift"
   | "pot5Extra";
 export type RewardDefinition = {
   id: RewardKind;
-  percent: 5 | 10 | 15;
+  percent: 0 | 5 | 10 | 15;
   label: Record<Language, string>;
   scope: Record<Language, string>;
   fill: string;
@@ -22,6 +26,30 @@ export type RewardDefinition = {
 };
 
 export const yaldaRewards: readonly RewardDefinition[] = [
+  {
+    id: "both5",
+    percent: 5,
+    label: { fa: "هر دو محصول", ps: "دواړه توکي", en: "Both products" },
+    scope: {
+      fa: "۵٪ تخفیف برای خرید یک دیگ قابلی و یک ماندولین ریحانه",
+      ps: "د ریحانې قابلي دیګ او ماندولین په ګډه پېرلو ۵٪ تخفیف",
+      en: "5% off one Rayhana Qabili pot and one mandoline",
+    },
+    fill: "#FFF8EE",
+    ink: "#5B1028",
+  },
+  {
+    id: "both10",
+    percent: 10,
+    label: { fa: "هر دو محصول", ps: "دواړه توکي", en: "Both products" },
+    scope: {
+      fa: "۱۰٪ تخفیف برای خرید یک دیگ قابلی و یک ماندولین ریحانه",
+      ps: "د ریحانې قابلي دیګ او ماندولین په ګډه پېرلو ۱۰٪ تخفیف",
+      en: "10% off one Rayhana Qabili pot and one mandoline",
+    },
+    fill: "#FFF8EE",
+    ink: "#5B1028",
+  },
   {
     id: "pot5",
     percent: 5,
@@ -83,15 +111,43 @@ export const yaldaRewards: readonly RewardDefinition[] = [
     ink: "#5B1028",
   },
   {
+    id: "pot15",
+    percent: 15,
+    label: { fa: "دیگ ریحانه", ps: "ریحانه دیګ", en: "Rayhana pot" },
+    scope: {
+      fa: "۱۵٪ تخفیف برای یک دیگ قابلی ریحانه",
+      ps: "پر یوه ریحانه قابلي دیګ ۱۵٪ تخفیف",
+      en: "15% off one Rayhana Qabili pot",
+    },
+    fill: "#FFF8EE",
+    ink: "#5B1028",
+  },
+  {
     id: "combo15",
     percent: 15,
-    label: { fa: "هردو", ps: "دواړه", en: "Combo" },
+    label: {
+      fa: "هر دو محصول",
+      ps: "دواړه توکي",
+      en: "Both products",
+    },
     scope: {
       fa: "۱۵٪ تخفیف برای بستهٔ یک دیگ و یک ماندولین",
       ps: "د یوه دیګ او یوه ماندولین پر ګډه بسته ۱۵٪ تخفیف",
       en: "15% off a combo of one pot AND one mandoline",
     },
     fill: "#244B35",
+    ink: "#FFF8EE",
+  },
+  {
+    id: "mandolineGift",
+    percent: 0,
+    label: { fa: "ماندولین", ps: "ماندولین", en: "Mandoline" },
+    scope: {
+      fa: "یک ماندولین ریحانه هدیه بگیرید",
+      ps: "یوه ریحانه ماندولین ډالۍ واخلئ",
+      en: "Receive a Rayhana mandoline as a gift",
+    },
+    fill: "#8F1538",
     ink: "#FFF8EE",
   },
   {
@@ -107,6 +163,100 @@ export const yaldaRewards: readonly RewardDefinition[] = [
     ink: "#FFF8EE",
   },
 ];
+
+export type RewardCouponWeights = Partial<Record<RewardKind, number>>;
+export type YaldaWheelSegment = {
+  id: string;
+  rewardKinds: RewardKind[];
+  percent: 0 | 5 | 10 | 15;
+  label: Record<Language, string>;
+  fill: string;
+  ink: string;
+  weight: number;
+};
+
+const wheelOptionGroups: Omit<YaldaWheelSegment, "weight">[] = [
+  {
+    id: "pot-5",
+    rewardKinds: ["pot5", "pot5Extra"],
+    percent: 5,
+    label: { fa: "دیگ", ps: "دیګ", en: "Pot" },
+    fill: "#FFF8EE",
+    ink: "#5B1028",
+  },
+  {
+    id: "single-10",
+    rewardKinds: ["pot10", "mandoline10"],
+    percent: 10,
+    label: {
+      fa: "دیگ یا ماندولین",
+      ps: "دېګ یا ماندولین",
+      en: "Pot or mandoline",
+    },
+    fill: "#5B1028",
+    ink: "#FFF8EE",
+  },
+  {
+    id: "single-15",
+    rewardKinds: ["single15"],
+    percent: 15,
+    label: { fa: "یک محصول", ps: "یو توکی", en: "One item" },
+    fill: "#FFF8EE",
+    ink: "#5B1028",
+  },
+  {
+    id: "combo-15",
+    rewardKinds: ["combo15"],
+    percent: 15,
+    label: {
+      fa: "هر دو",
+      ps: "دواړه",
+      en: "Both",
+    },
+    fill: "#244B35",
+    ink: "#FFF8EE",
+  },
+  {
+    id: "mandoline-5",
+    rewardKinds: ["mandoline5"],
+    percent: 5,
+    label: { fa: "ماندولین", ps: "ماندولین", en: "Mandoline" },
+    fill: "#8F1538",
+    ink: "#FFF8EE",
+  },
+];
+
+const previewWeights: RewardCouponWeights = {
+  pot5: 120,
+  pot5Extra: 0,
+  pot10: 100,
+  mandoline10: 0,
+  single15: 40,
+  combo15: 40,
+  mandoline5: 60,
+};
+
+export function createYaldaWheelSegments(
+  couponWeights: RewardCouponWeights,
+  includeKind?: RewardKind
+): YaldaWheelSegment[] {
+  const hasAvailableWeight = Object.values(couponWeights).some(
+    value => typeof value === "number" && value > 0
+  );
+  const weights = hasAvailableWeight ? couponWeights : previewWeights;
+  return wheelOptionGroups
+    .map(option => {
+      const weight = option.rewardKinds.reduce(
+        (total, kind) => total + Math.max(0, weights[kind] ?? 0),
+        0
+      );
+      const needsRestoredKind = includeKind
+        ? option.rewardKinds.includes(includeKind)
+        : false;
+      return { ...option, weight: weight || (needsRestoredKind ? 1 : 0) };
+    })
+    .filter(option => option.weight > 0);
+}
 
 export const yaldaRewardCopy = {
   fa: {
@@ -146,6 +296,8 @@ export const yaldaRewardCopy = {
     tabNotice:
       "محدودیت در همین مرورگر است، نه شناسایی شخص. در زبانهٔ دیگر هم همان نتیجه می‌آید؛ پاک‌کردن حافظه، مرورگر یا دستگاه دیگر می‌تواند این محدودیت را دور بزند.",
     loading: "در حال بررسی نتیجه و کُدهای فعال…",
+    spinsRemaining: "چرخش باقی‌مانده از این نشانی IP: {count}",
+    spinLimitReached: "تعداد مجاز چرخش از این نشانی IP به پایان رسیده است.",
     storageUnavailable:
       "نگهداری امن نتیجه در این مرورگر در دسترس نیست؛ چرخش برای جلوگیری از تکرار بسته است.",
     invalidRecord:
@@ -209,6 +361,8 @@ export const yaldaRewardCopy = {
     tabNotice:
       "This limit is browser-local, not identity verification. Other tabs show the same result. Clearing browser data or using another browser or device can bypass it.",
     loading: "Checking this browser’s result and active coupons…",
+    spinsRemaining: "Spins remaining from this IP address: {count}",
+    spinLimitReached: "This IP address has reached its spin limit.",
     storageUnavailable:
       "Secure result retention is unavailable in this browser. Spinning is blocked to prevent repeat attempts.",
     invalidRecord:
@@ -265,6 +419,8 @@ export const yaldaRewardCopy = {
     tabNotice:
       "دا محدودیت یوازې په همدې براوزر کې دی، د هویت تایید نه دی. بل ټب هماغه پایله ښيي؛ د زېرمتون پاکول یا بل براوزر او وسیله یې تېرولای شي.",
     loading: "د همدې براوزر پایله او فعال کوډونه کتل کېږي…",
+    spinsRemaining: "له دې IP پتې څخه پاتې چورلېدل: {count}",
+    spinLimitReached: "له دې IP پتې څخه د چورلېدو ټاکلی حد پوره شوی دی.",
     storageUnavailable:
       "په دې براوزر کې د پایلې خوندي ساتل نشته؛ د بیا هڅې د مخنیوي لپاره څرخول بند دي.",
     invalidRecord:
@@ -305,35 +461,69 @@ export function rewardNormalizeRotation(rotation: number): number {
   const remainder = rotation % 360;
   return remainder < 0 ? remainder + 360 : remainder || 0;
 }
-/** Equal visual slices restore the approved design; selection still uses ticket weights. */
-export function rewardSectorGeometry(index: number) {
-  if (!Number.isInteger(index) || index < 0 || index >= REWARD_SECTOR_COUNT)
+const segmentSpan = (segment: YaldaWheelSegment, segments: readonly YaldaWheelSegment[]) =>
+  (segment.weight / segments.reduce((total, item) => total + item.weight, 0)) * 360;
+
+export function rewardSectorGeometry(
+  index: number,
+  segments: readonly YaldaWheelSegment[]
+) {
+  if (!Number.isInteger(index) || index < 0 || index >= segments.length)
     throw new RangeError("Unknown reward sector");
-  const span = 360 / REWARD_SECTOR_COUNT;
-  const center = index * span;
-  return { start: center - span / 2, end: center + span / 2, center, span };
+  const span = segmentSpan(segments[index], segments);
+  const firstSpan = segmentSpan(segments[0], segments);
+  const start = -firstSpan / 2 + segments
+    .slice(0, index)
+    .reduce((total, segment) => total + segmentSpan(segment, segments), 0);
+  const center = start + span / 2;
+  return { start, end: start + span, center, span };
 }
-export function rewardSectorCenter(index: number): number {
-  return rewardSectorGeometry(index).center;
+export function rewardSectorCenter(
+  index: number,
+  segments: readonly YaldaWheelSegment[]
+): number {
+  return rewardSectorGeometry(index, segments).center;
 }
-/** Actual equal-slice pointer boundaries, independent of selection probability. */
-export function rewardBoundaryOrdinal(rotation: number): number {
-  if (!Number.isFinite(rotation))
+/** Count the variable-width sector boundaries crossed during a clockwise spin. */
+export function rewardBoundaryOrdinal(
+  rotation: number,
+  segments: readonly YaldaWheelSegment[]
+): number {
+  if (!Number.isFinite(rotation) || segments.length === 0)
     throw new RangeError("Rotation must be finite");
-  const sector = 360 / REWARD_SECTOR_COUNT;
-  return Math.floor((rotation + sector / 2) / sector);
+  if (segments.length === 1) return 0;
+  const fullTurns = Math.floor(rotation / 360);
+  const angle = rotation - fullTurns * 360;
+  const boundaries = [segmentSpan(segments[0], segments) / 2];
+  for (let step = 1; step < segments.length; step++) {
+    const previousSector = (segments.length - step) % segments.length;
+    boundaries.push(
+      boundaries[boundaries.length - 1] +
+        segmentSpan(segments[previousSector], segments)
+    );
+  }
+  return fullTurns * segments.length + boundaries.filter(edge => angle >= edge).length;
 }
-export function rewardSectorPath(index: number): string {
-  const { start, end, span } = rewardSectorGeometry(index);
+export function rewardSectorPath(
+  index: number,
+  segments: readonly YaldaWheelSegment[]
+): string {
+  const { start, end, span } = rewardSectorGeometry(index, segments);
+  if (span >= 359.999)
+    return "M 180 16 A 164 164 0 1 1 180 344 A 164 164 0 1 1 180 16 Z";
   const point = (angle: number) => {
     const radians = (angle * Math.PI) / 180;
     return `${(180 + 164 * Math.sin(radians)).toFixed(4)} ${(180 - 164 * Math.cos(radians)).toFixed(4)}`;
   };
   return `M 180 180 L ${point(start)} A 164 164 0 ${span > 180 ? 1 : 0} 1 ${point(end)} Z`;
 }
-export function rewardRotationForSector(index: number, current = 0): number {
+export function rewardRotationForSector(
+  index: number,
+  segments: readonly YaldaWheelSegment[],
+  current = 0
+): number {
   const start = rewardNormalizeRotation(current);
-  const target = rewardNormalizeRotation(-rewardSectorCenter(index));
+  const target = rewardNormalizeRotation(-rewardSectorCenter(index, segments));
   return (
     start +
     REWARD_SPIN_FULL_TURNS * 360 +
@@ -363,7 +553,14 @@ export function getYaldaRewardCard(
     language,
     kind,
     title: copy.coupon,
-    amount: rewardPercent(reward.percent, language),
+    amount:
+      reward.percent === 0
+        ? language === "en"
+          ? "Gift"
+          : language === "fa"
+            ? "هدیه"
+            : "ډالۍ"
+        : rewardPercent(reward.percent, language),
     scope: reward.scope[language],
   };
 }

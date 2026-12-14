@@ -29,6 +29,8 @@ import {
   deliverYaldaWheelResult,
   getYaldaCouponAvailability,
   NoActiveYaldaCouponsError,
+  requestYaldaRewardSelection,
+  YaldaIpSpinLimitError,
   type YaldaRewardSelection,
 } from "@/lib/api";
 import { yaldaSocialCopy } from "@/blackfriday/redesign/data/yalda-wheel/yaldaSocial";
@@ -38,24 +40,18 @@ import {
   getYaldaRewardCard,
   rewardBoundaryOrdinal,
   rewardNormalizeRotation,
+  rewardFormatNumber,
   rewardPercent,
   rewardRotationForSector,
   rewardSectorCenter,
   rewardSectorPath,
   rewardSpinDuration,
   yaldaRewardCopy,
-  yaldaRewards,
+  createYaldaWheelSegments,
   type YaldaRewardCard,
+  type YaldaWheelSegment,
   type RewardKind,
 } from "@/blackfriday/redesign/data/yalda-wheel/yaldaRewards";
-
-import {
-  claimOnceReward,
-  getRewardOnceAccess,
-  readOnceReward,
-  RewardOnceSelectionError,
-  type RewardOnceAccess,
-} from "@/blackfriday/redesign/data/yalda-wheel/yaldaRewardOnce";
 
 type RewardPhase =
   | "loading"
@@ -63,39 +59,66 @@ type RewardPhase =
   | "spinning"
   | "complete"
   | "noCoupons"
+  | "limitReached"
   | "unavailable"
-  | "storageUnavailable"
-  | "invalid";
 type RewardState = {
   phase: RewardPhase;
   selected: RewardKind | null;
   selection: YaldaRewardSelection | null;
+  segments: YaldaWheelSegment[];
   restored: boolean;
   rotation: number;
   duration: number;
   reveal: boolean;
   forceMotion: boolean;
   replaying: boolean;
+  spinLimit: number;
+  spinsUsed: number;
+  spinsRemaining: number;
 };
 const initialState: RewardState = {
   phase: "loading",
   selected: null,
   selection: null,
+  segments: [],
   restored: false,
   rotation: 0,
   duration: 0,
   reveal: false,
   forceMotion: false,
   replaying: false,
+  spinLimit: 1,
+  spinsUsed: 0,
+  spinsRemaining: 0,
 };
 
+function ensureRewardSegment(
+  segments: YaldaWheelSegment[],
+  kind: RewardKind
+) {
+  if (segments.some(segment => segment.rewardKinds.includes(kind))) return segments;
+  const selectedGroup = createYaldaWheelSegments({ [kind]: 1 });
+  return selectedGroup.length ? [...segments, selectedGroup[0]] : segments;
+}
+
+function newWheelRequestId(): string {
+  const cryptoApi = globalThis.crypto;
+  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (cryptoApi?.getRandomValues) cryptoApi.getRandomValues(bytes);
+  else for (let index = 0; index < bytes.length; index++) bytes[index] = Math.floor(Math.random() * 256);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0"));
+  return `${hex.slice(0, 4).join("")}-${hex.slice(4, 6).join("")}-${hex.slice(6, 8).join("")}-${hex.slice(8, 10).join("")}-${hex.slice(10).join("")}`;
+}
+
 /** Browser-local participation only, not verified identity or a production prize ledger. */
-export function useYaldaRewardWheel() {
+export function useYaldaRewardWheel(language: Language) {
   const [state, setState] = useState<RewardState>(initialState);
   const mounted = useRef(false);
-  const locked = useRef(true);
+  const inFlight = useRef(false);
   const phase = useRef<RewardPhase>("loading");
-  const access = useRef<RewardOnceAccess | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const generation = useRef(0);
 
@@ -104,60 +127,48 @@ export function useYaldaRewardWheel() {
     phase.current = next.phase;
     setState(next);
   }
-  function restore(selection: YaldaRewardSelection) {
-    const index = yaldaRewards.findIndex(
-      reward => reward.id === selection.rewardKind
-    );
-    locked.current = true;
-    commit({
-      ...initialState,
-      phase: "complete",
-      selected: selection.rewardKind,
-      selection,
-      restored: true,
-      rotation: rewardNormalizeRotation(-rewardSectorCenter(index)),
-      duration: 0,
-    });
-  }
   function fail(error: unknown) {
-    locked.current = true;
+    inFlight.current = false;
     commit({
       ...initialState,
       phase:
         error instanceof NoActiveYaldaCouponsError
           ? "noCoupons"
-          : error instanceof RewardOnceSelectionError
-            ? "unavailable"
-            : "storageUnavailable",
+          : error instanceof YaldaIpSpinLimitError
+            ? "limitReached"
+            : "unavailable",
+      spinLimit: error instanceof YaldaIpSpinLimitError ? error.spinLimit : state.spinLimit,
+      spinsUsed: error instanceof YaldaIpSpinLimitError ? error.spinsUsed : state.spinsUsed,
+      spinsRemaining: error instanceof YaldaIpSpinLimitError ? 0 : state.spinsRemaining,
+      segments: state.segments.length
+        ? state.segments
+        : createYaldaWheelSegments({}),
     });
   }
   useEffect(() => {
     mounted.current = true;
-    locked.current = true;
+    inFlight.current = false;
     const revision = ++generation.current;
     const active = () => mounted.current && revision === generation.current;
-    try {
-      access.current = getRewardOnceAccess();
-      void readOnceReward(access.current, active)
-        .then(async saved => {
-          if (!active()) return;
-          if (saved) restore(saved.selection);
-          else {
-            const availability = await getYaldaCouponAvailability();
-            if (!active()) return;
-            locked.current = !availability.available;
-            commit({
-              ...initialState,
-              phase: availability.available ? "ready" : "noCoupons",
-            });
-          }
-        })
-        .catch(error => {
-          if (active()) fail(error);
+    void getYaldaCouponAvailability()
+      .then(availability => {
+        if (!active()) return;
+        commit({
+          ...initialState,
+          phase: !availability.available
+            ? "noCoupons"
+            : availability.spinsRemaining > 0
+              ? "ready"
+              : "limitReached",
+          segments: createYaldaWheelSegments(availability.weights),
+          spinLimit: availability.spinLimit,
+          spinsUsed: availability.spinsUsed,
+          spinsRemaining: availability.spinsRemaining,
         });
-    } catch (error) {
-      if (active()) fail(error);
-    }
+      })
+      .catch(error => {
+        if (active()) fail(error);
+      });
     return () => {
       mounted.current = false;
       generation.current++;
@@ -173,11 +184,15 @@ export function useYaldaRewardWheel() {
   function animate(
     selection: YaldaRewardSelection,
     requestMotion: boolean,
-    skipMotion: boolean
+    skipMotion: boolean,
+    spinStatus: Pick<RewardState, "spinLimit" | "spinsUsed" | "spinsRemaining">
   ) {
     const selected = selection.rewardKind;
-    const index = yaldaRewards.findIndex(reward => reward.id === selected);
-    const rotation = rewardRotationForSector(index, state.rotation);
+    const segments = ensureRewardSegment(state.segments, selected);
+    const index = segments.findIndex(segment =>
+      segment.rewardKinds.includes(selected)
+    );
+    const rotation = rewardRotationForSector(index, segments, state.rotation);
     const reducedMotion =
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -193,13 +208,16 @@ export function useYaldaRewardWheel() {
         phase: "complete",
         selected,
         selection,
+        segments,
         restored: false,
-        rotation: rewardNormalizeRotation(-rewardSectorCenter(index)),
+        rotation: rewardNormalizeRotation(-rewardSectorCenter(index, segments)),
         duration: 0,
         reveal: duration > 0,
         forceMotion,
         replaying: false,
+        ...spinStatus,
       });
+      inFlight.current = false;
     };
     if (duration === 0) finish();
     else {
@@ -207,12 +225,14 @@ export function useYaldaRewardWheel() {
         phase: "spinning",
         selected: null,
         selection: null,
+        segments,
         restored: false,
         rotation,
         duration,
         reveal: false,
         forceMotion,
         replaying: false,
+        ...spinStatus,
       });
       timer.current = setTimeout(finish, duration);
     }
@@ -222,30 +242,32 @@ export function useYaldaRewardWheel() {
     requestMotion = false,
     skipMotion = false
   ): Promise<boolean> {
-    if (!mounted.current || locked.current || phase.current !== "ready")
+    if (
+      !mounted.current ||
+      inFlight.current ||
+      (phase.current !== "ready" && phase.current !== "complete") ||
+      state.spinsRemaining <= 0
+    )
       return false;
-    // Close the local gate synchronously, then serialize with every other tab before drawing.
-    locked.current = true;
+    inFlight.current = true;
     const revision = ++generation.current;
     const active = () => mounted.current && revision === generation.current;
-    commit({ ...initialState, phase: "loading" });
+    commit({ ...state, phase: "loading", selected: null, selection: null, reveal: false });
     try {
-      if (!access.current) throw new Error("Browser storage unavailable");
-      const claimed = await claimOnceReward(access.current, active);
-      if (!active() || !claimed) return false;
-      if (!claimed.created) {
-        restore(claimed.record.selection);
-        return false;
-      }
-      // The durable record is confirmed before any motion, audio or result is presented.
-      animate(claimed.record.selection, requestMotion, skipMotion);
+      const result = await requestYaldaRewardSelection(newWheelRequestId());
+      if (!active()) return false;
+      animate(result.selection, requestMotion, skipMotion, {
+        spinLimit: result.spinLimit,
+        spinsUsed: result.spinsUsed,
+        spinsRemaining: result.spinsRemaining,
+      });
       return true;
     } catch (error) {
       if (active()) fail(error);
       return false;
     }
   }
-  return { ...state, spin };
+    return { ...state, spin };
 }
 
 /**
@@ -391,7 +413,7 @@ export default function YaldaRewardWheel({
 }) {
   const copy = yaldaRewardCopy[language];
   const deliveryCopy = yaldaEmailCopy[language];
-  const wheel = useYaldaRewardWheel();
+  const wheel = useYaldaRewardWheel(language);
   const id = useId();
   const titleId = `${id}-reward-title`;
   const warningId = `${id}-reward-warning`;
@@ -517,7 +539,7 @@ export default function YaldaRewardWheel({
     };
     let previousAngle = angle();
     let travelled = previousAngle;
-    let lastSector = rewardBoundaryOrdinal(travelled);
+    let lastSector = rewardBoundaryOrdinal(travelled, wheel.segments);
     let frame = 0;
     const tick = () => {
       const current = angle();
@@ -525,14 +547,14 @@ export default function YaldaRewardWheel({
       previousAngle = current;
       // Never burst through missed taps if a background tab skips frames.
       if (delta < 180) travelled += delta;
-      const sector = rewardBoundaryOrdinal(travelled);
+      const sector = rewardBoundaryOrdinal(travelled, wheel.segments);
       if (sector > lastSector && soundOnRef.current) soundRef.current?.tick();
       lastSector = sector;
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [wheel.phase, spinning]);
+  }, [wheel.phase, wheel.segments, spinning]);
 
   function soundController() {
     soundRef.current ??= createYaldaWheelSound(() => {
@@ -615,17 +637,15 @@ export default function YaldaRewardWheel({
         ? copy.spinning
         : wheel.phase === "noCoupons"
           ? copy.noActiveCoupons
+        : wheel.phase === "limitReached"
+          ? copy.spinLimitReached
         : wheel.phase === "unavailable"
           ? copy.unavailable
-          : wheel.phase === "storageUnavailable"
-            ? copy.storageUnavailable
-            : wheel.phase === "invalid"
-              ? copy.invalidRecord
-              : !visibleResult
-                ? ""
-                : visibleResult
-                  ? `${copy.completed}: ${getYaldaRewardCard(visibleResult, language).scope}`
-                  : "";
+          : wheel.phase === "ready" || wheel.phase === "complete"
+            ? wheel.spinsRemaining > 0
+              ? copy.spinsRemaining.replace("{count}", rewardFormatNumber(wheel.spinsRemaining, language))
+              : copy.spinLimitReached
+            : "";
 
   return (
     <section
@@ -704,36 +724,42 @@ export default function YaldaRewardWheel({
                 stroke="#C9A45C"
                 strokeWidth="2"
               />
-              {yaldaRewards.map((reward, index) => (
-                <g key={reward.id} data-reward={reward.id}>
+              {wheel.segments.map((segment, index) => (
+                <g key={segment.id} data-reward={segment.id}>
                   <path
-                    d={rewardSectorPath(index)}
-                    fill={reward.fill}
+                    d={rewardSectorPath(index, wheel.segments)}
+                    fill={segment.fill}
                     stroke="#C9A45C"
                     strokeWidth=".9"
                   />
                   <g
-                    transform={`rotate(${rewardSectorCenter(index)} 180 180)`}
-                    fill={reward.ink}
+                    transform={`rotate(${rewardSectorCenter(index, wheel.segments)} 180 180)`}
+                    fill={segment.ink}
                   >
                     <text
-                      className={`y-reward-slice-amount${reward.percent === null ? " y-reward-slice-amount--word" : ""}`}
+                      className="y-reward-slice-amount"
                       x="180"
-                      y="66"
+                      y="77"
                       textAnchor="middle"
                       direction={language === "en" ? "ltr" : "rtl"}
                     >
-                      {rewardPercent(reward.percent, language)}
+                      {segment.percent === 0
+                        ? language === "en"
+                          ? "Gift"
+                          : language === "fa"
+                            ? "هدیه"
+                            : "ډالۍ"
+                        : rewardPercent(segment.percent, language)}
                     </text>
                     <text
                       className="y-reward-slice-label"
                       x="180"
-                      y="88"
+                      y="97"
                       textAnchor="middle"
                       direction={language === "en" ? "ltr" : "rtl"}
                       lang={language}
                     >
-                      {reward.label[language]}
+                      {segment.label[language]}
                     </text>
                   </g>
                 </g>
@@ -766,7 +792,7 @@ export default function YaldaRewardWheel({
           className="y-reward-spin"
           type="button"
           onClick={() => startSpin(true)}
-          disabled={copying || wheel.phase !== "ready"}
+          disabled={copying || (wheel.phase !== "ready" && wheel.phase !== "complete") || wheel.spinsRemaining <= 0}
           aria-describedby={`${warningId} ${motionNoteId}`}
         >
           {visibleResult ? (
@@ -774,14 +800,14 @@ export default function YaldaRewardWheel({
           ) : (
             <RotateCw size={19} aria-hidden="true" />
           )}
-          {spinning ? copy.spinning : visibleResult ? copy.used : copy.spin}
+          {spinning ? copy.spinning : wheel.spinsRemaining <= 0 || wheel.phase === "limitReached" ? copy.spinLimitReached : visibleResult ? copy.replay : copy.spin}
         </button>
-        {reducedMotion && !visibleResult && (
+        {reducedMotion && !spinning && wheel.spinsRemaining > 0 && (wheel.phase === "ready" || wheel.phase === "complete") && (
           <button
             className="y-reward-action y-reward-no-motion"
             type="button"
             onClick={() => startSpin(false)}
-            disabled={copying || wheel.phase !== "ready"}
+            disabled={copying || wheel.spinsRemaining <= 0 || spinning}
             aria-describedby={motionNoteId}
           >
             {copy.withoutMotion}

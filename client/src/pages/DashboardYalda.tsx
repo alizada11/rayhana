@@ -2,9 +2,11 @@ import { Button } from "@/components/ui/button";
 import {
   createYaldaRewardCouponAdmin,
   deleteYaldaRewardCouponAdmin,
+  getYaldaWheelSpinLimitAdmin,
   getYaldaWheelEmailResultsAdmin,
   getYaldaRewardCouponsAdmin,
   updateYaldaRewardCouponAdmin,
+  updateYaldaWheelSpinLimitAdmin,
   type YaldaRewardCoupon,
   type YaldaRewardCouponInput,
   type YaldaWheelEmailResult,
@@ -15,7 +17,7 @@ import {
   getYaldaRewardCard,
   type RewardKind,
 } from "@/blackfriday/redesign/data/yalda-wheel/yaldaRewards";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 const statusClass: Record<string, string> = {
@@ -49,12 +51,16 @@ const emptyCouponForm: CouponFormState = {
 };
 
 const rewardLabels: Record<YaldaRewardCouponInput["rewardKind"], string> = {
+  both5: "5% · Both products",
+  both10: "10% · Both products",
   pot5: "5% · Pot",
   mandoline5: "5% · Mandoline",
   pot10: "10% · Pot",
   mandoline10: "10% · Mandoline",
   single15: "15% · One item",
-  combo15: "15% · Pot + mandoline",
+  pot15: "15% · Rayhana pot",
+  combo15: "15% · Both products",
+  mandolineGift: "Gift · Mandoline",
   pot5Extra: "5% · Pot (alternate)",
 };
 
@@ -103,6 +109,26 @@ export default function DashboardYalda() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<YaldaRewardCoupon | null>(null);
   const [form, setForm] = useState<CouponFormState>(emptyCouponForm);
+  const [spinLimitInput, setSpinLimitInput] = useState("1");
+  const spinLimitSettings = useQuery({
+    queryKey: ["dashboard", "yalda-wheel-spin-limit"],
+    queryFn: getYaldaWheelSpinLimitAdmin,
+  });
+  useEffect(() => {
+    if (spinLimitSettings.data)
+      setSpinLimitInput(String(spinLimitSettings.data.maxSpinsPerIp));
+  }, [spinLimitSettings.data]);
+  const saveSpinLimit = useMutation({
+    mutationFn: updateYaldaWheelSpinLimitAdmin,
+    onSuccess: async result => {
+      setSpinLimitInput(String(result.maxSpinsPerIp));
+      await queryClient.invalidateQueries({
+        queryKey: ["dashboard", "yalda-wheel-spin-limit"],
+      });
+      toast.success("Yalda spin limit saved");
+    },
+    onError: () => toast.error("Could not save the Yalda spin limit"),
+  });
   const results = useQuery({
     queryKey: ["dashboard", "yalda-wheel-email-results"],
     queryFn: getYaldaWheelEmailResultsAdmin,
@@ -181,6 +207,46 @@ export default function DashboardYalda() {
           Manage Yalda wheel coupons and result email records.
         </p>
       </header>
+
+      <section className="space-y-4 rounded-xl border border-border p-5">
+        <div>
+          <h3 className="text-xl font-semibold">Wheel spins per IP address</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Set the total number of spins allowed from one public IP address for this Yalda wheel. The limit has no daily reset. People sharing a home, office, or mobile network also share it; the server stores a keyed IP hash, not the raw address.
+          </p>
+        </div>
+        {spinLimitSettings.isError ? (
+          <p role="alert" className="text-sm text-destructive">Could not load the current spin limit.</p>
+        ) : (
+          <form
+            className="flex flex-wrap items-end gap-3"
+            onSubmit={event => {
+              event.preventDefault();
+              saveSpinLimit.mutate(Number(spinLimitInput));
+            }}
+          >
+            <label className="space-y-1 text-sm">
+              <span>Allowed spins per IP</span>
+              <input
+                required
+                type="number"
+                min="1"
+                max="1000"
+                step="1"
+                className="block w-36 rounded-md border border-input bg-background px-3 py-2"
+                value={spinLimitInput}
+                onChange={event => setSpinLimitInput(event.target.value)}
+                disabled={spinLimitSettings.isLoading || saveSpinLimit.isPending}
+              />
+            </label>
+            <Button type="submit" disabled={spinLimitSettings.isLoading || saveSpinLimit.isPending || !spinLimitInput}>
+              {saveSpinLimit.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Save limit
+            </Button>
+            <span className="text-xs text-muted-foreground">1–1000 spins. The new limit applies immediately.</span>
+          </form>
+        )}
+      </section>
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -296,7 +362,7 @@ export default function DashboardYalda() {
                   disabled={Boolean(editing && editing.selectionCount > 0)}
                   onChange={event => {
                     const rewardKind = event.target.value as CouponFormState["rewardKind"];
-                    const percentOff = rewardKind.includes("15") ? "15" : rewardKind.includes("10") ? "10" : "5";
+                    const percentOff = rewardKind === "mandolineGift" ? "0" : rewardKind.includes("15") ? "15" : rewardKind.includes("10") ? "10" : "5";
                     setForm(prev => ({ ...prev, rewardKind, percentOff }));
                   }}
                 >
@@ -323,8 +389,10 @@ export default function DashboardYalda() {
                 <select
                   className="w-full rounded-md border border-input bg-background px-3 py-2"
                   value={form.percentOff}
+                  disabled={form.rewardKind === "mandolineGift"}
                   onChange={event => setForm(prev => ({ ...prev, percentOff: event.target.value }))}
                 >
+                  <option value="0">Gift (no discount)</option>
                   <option value="5">5%</option>
                   <option value="10">10%</option>
                   <option value="15">15%</option>

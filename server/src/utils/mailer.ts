@@ -27,6 +27,16 @@ export const sendContactEmail = async ({
 };
 
 const yaldaCouponScope: Record<string, Record<"en" | "fa" | "ps", string>> = {
+  both5: {
+    en: "5% off one Rayhana Qabili pot and one mandoline",
+    fa: "۵٪ تخفیف برای خرید یک دیگ قابلی و یک ماندولین ریحانه",
+    ps: "د ریحانې قابلي دیګ او ماندولین په ګډه پېرلو ۵٪ تخفیف",
+  },
+  both10: {
+    en: "10% off one Rayhana Qabili pot and one mandoline",
+    fa: "۱۰٪ تخفیف برای خرید یک دیگ قابلی و یک ماندولین ریحانه",
+    ps: "د ریحانې قابلي دیګ او ماندولین په ګډه پېرلو ۱۰٪ تخفیف",
+  },
   pot5: {
     en: "5% off one Rayhana Qabili pot",
     fa: "۵٪ تخفیف برای یک دیگ قابلی ریحانه",
@@ -52,10 +62,20 @@ const yaldaCouponScope: Record<string, Record<"en" | "fa" | "ps", string>> = {
     fa: "۱۵٪ تخفیف برای یک دیگ یا یک ماندولین؛ فقط یک محصول",
     ps: "پر یوه دیګ یا یوه ماندولین ۱۵٪ تخفیف؛ یوازې یو توکی",
   },
+  pot15: {
+    en: "15% off one Rayhana Qabili pot",
+    fa: "۱۵٪ تخفیف برای یک دیگ قابلی ریحانه",
+    ps: "پر یوه ریحانه قابلي دیګ ۱۵٪ تخفیف",
+  },
   combo15: {
     en: "15% off a combo of one pot AND one mandoline",
     fa: "۱۵٪ تخفیف برای بستهٔ یک دیگ و یک ماندولین",
     ps: "د یوه دیګ او یوې ماندولین پر ګډه بسته ۱۵٪ تخفیف",
+  },
+  mandolineGift: {
+    en: "A Rayhana mandoline as a gift",
+    fa: "یک ماندولین ریحانه هدیه بگیرید",
+    ps: "یوه ریحانه ماندولین ډالۍ واخلئ",
   },
   pot5Extra: {
     en: "5% off one Rayhana Qabili pot",
@@ -158,8 +178,8 @@ export const sendYaldaWheelResultEmail = async ({
   const frontendBase = ENV.FRONTEND_URL || "http://localhost:3000";
   const storeUrl = new URL(`/${language}/yalda`, frontendBase);
   storeUrl.hash = "yalda-stores";
-  const discount = `${percentOff}%`;
-  const plainText = `${title}\n${resultLabel}: ${scope}\n${discount}\n${marketLabel}: ${marketName}\n${couponLabel}: ${code}\n\n${conditions}\n\n${storePrompt}\n${storeUrl.toString()}`;
+  const discount = percentOff > 0 ? `${percentOff}%` : "";
+  const plainText = `${title}\n${resultLabel}: ${scope}${discount ? `\n${discount}` : ""}\n${marketLabel}: ${marketName}\n${couponLabel}: ${code}\n\n${conditions}\n\n${storePrompt}\n${storeUrl.toString()}`;
   const align = rtl ? "right" : "left";
   const html = `<!doctype html>
 <html lang="${language}" dir="${rtl ? "rtl" : "ltr"}">
@@ -179,7 +199,7 @@ export const sendYaldaWheelResultEmail = async ({
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#f7efe3" style="border:1px solid #e7d3b8;border-radius:14px">
               <tr><td style="padding:20px;text-align:${align}">
                 <div style="font-size:12px;line-height:1.5;color:#725d53">${emailEscape(resultLabel)} · ${emailEscape(marketName)}</div>
-                <div dir="ltr" style="margin-top:7px;font-size:20px;font-weight:bold;color:#8f1538">${emailEscape(discount)}</div>
+                ${discount ? `<div dir="ltr" style="margin-top:7px;font-size:20px;font-weight:bold;color:#8f1538">${emailEscape(discount)}</div>` : ""}
                 <div style="margin-top:18px;font-size:12px;color:#725d53">${emailEscape(couponLabel)}</div>
                 <div dir="ltr" style="margin-top:8px;padding:15px 12px;border:1px dashed #b88d55;border-radius:9px;background:#fffaf3;text-align:center;font-family:Consolas,'Courier New',monospace;font-size:24px;line-height:1.35;letter-spacing:1.5px;font-weight:bold;color:#351c18;overflow-wrap:anywhere">${emailEscape(code)}</div>
               </td></tr>

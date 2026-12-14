@@ -3,12 +3,16 @@ import { z } from "zod";
 import * as queries from "../db/queries";
 
 const rewardPercent: Record<string, number> = {
+  both5: 5,
+  both10: 10,
   pot5: 5,
   mandoline5: 5,
   pot10: 10,
   mandoline10: 10,
   single15: 15,
+  pot15: 15,
   combo15: 15,
+  mandolineGift: 0,
   pot5Extra: 5,
 };
 
@@ -21,16 +25,20 @@ const couponSchema = z
       .max(128)
       .regex(/^[A-Za-z0-9._-]+$/),
     rewardKind: z.enum([
+      "both5",
+      "both10",
       "pot5",
       "mandoline5",
       "pot10",
       "mandoline10",
       "single15",
+      "pot15",
       "combo15",
+      "mandolineGift",
       "pot5Extra",
     ]),
     market: z.enum(["US", "CA", "AU", "DE", "UK"]),
-    percentOff: z.number().int().min(5).max(15),
+    percentOff: z.number().int().min(0).max(15),
     selectionWeight: z.number().int().min(1).max(100000),
     maxSelections: z.number().int().positive().nullable(),
     active: z.boolean(),
@@ -69,9 +77,15 @@ const couponSchema = z
 
 const toDate = (value: string | null) => (value ? new Date(value) : null);
 
-export const availability = async (_req: Request, res: Response) => {
+export const availability = async (req: Request, res: Response) => {
   try {
-    res.json({ available: await queries.hasActiveYaldaRewardCoupon() });
+    const ipAddress = req.ip || req.socket.remoteAddress;
+    if (!ipAddress) return res.status(400).json({ error: "Client IP is unavailable" });
+    const [coupons, spins] = await Promise.all([
+      queries.getActiveYaldaRewardCouponWeights(),
+      queries.getYaldaWheelIpSpinStatus(ipAddress),
+    ]);
+    res.json({ ...coupons, ...spins });
   } catch (error) {
     console.error("Could not check Yalda coupon availability", error);
     res.status(500).json({ error: "Could not check coupon availability" });
@@ -83,19 +97,52 @@ export const spin = async (req: Request, res: Response) => {
   if (!parsed.success)
     return res.status(400).json({ error: "Invalid wheel request" });
   try {
-    const selection = await queries.selectYaldaRewardCoupon(
-      parsed.data.requestId
+    const ipAddress = req.ip || req.socket.remoteAddress;
+    if (!ipAddress) return res.status(400).json({ error: "Client IP is unavailable" });
+    const result = await queries.selectYaldaRewardCoupon(
+      parsed.data.requestId,
+      ipAddress
     );
-    if (!selection) {
+    if (!result) {
       return res.status(409).json({
         code: "NO_ACTIVE_COUPONS",
         error: "There are no active coupons available for this wheel.",
       });
     }
-    return res.status(200).json(selection);
+    if ("limitReached" in result) {
+      return res.status(429).json({
+        code: "IP_SPIN_LIMIT_REACHED",
+        error: "This IP address has reached the Yalda wheel spin limit.",
+        spinLimit: result.spinLimit,
+        spinsUsed: result.spinsUsed,
+        spinsRemaining: result.spinsRemaining,
+      });
+    }
+    return res.status(200).json(result);
   } catch (error) {
     console.error("Could not select Yalda reward coupon", error);
     return res.status(500).json({ error: "Could not select a coupon" });
+  }
+};
+
+export const getSpinLimit = async (_req: Request, res: Response) => {
+  try {
+    return res.json({ maxSpinsPerIp: await queries.getYaldaWheelSpinLimit() });
+  } catch (error) {
+    console.error("Could not load Yalda wheel spin limit", error);
+    return res.status(500).json({ error: "Could not load wheel settings" });
+  }
+};
+
+export const updateSpinLimit = async (req: Request, res: Response) => {
+  const parsed = z.object({ maxSpinsPerIp: z.number().int().min(1).max(1000) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Spin limit must be between 1 and 1000" });
+  try {
+    const maxSpinsPerIp = await queries.saveYaldaWheelSpinLimit(parsed.data.maxSpinsPerIp);
+    return res.json({ maxSpinsPerIp });
+  } catch (error) {
+    console.error("Could not update Yalda wheel spin limit", error);
+    return res.status(500).json({ error: "Could not save wheel settings" });
   }
 };
 
