@@ -179,6 +179,7 @@ export default function YaldaWheel({
   const copy = yaldaWheelCopy[language];
   const Arrow = language === "en" ? ArrowRight : ArrowLeft;
   const wheel = useYaldaWheel(true);
+  const [sharedFortuneId, setSharedFortuneId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<
     "intention" | "fortune" | "invitation" | "reward" | null
   >(null);
@@ -196,9 +197,10 @@ export default function YaldaWheel({
   const noteId = `${id}-note`;
   const storyId = `${id}-story`;
   const privacyId = `${id}-privacy`;
-  const previewId = `${id}-preview`;
   const selected =
-    wheel.selected === null ? null : yaldaWheelSegments[wheel.selected];
+    wheel.selected === null
+      ? hafezFortunes.find(fortune => fortune.id === sharedFortuneId) ?? null
+      : yaldaWheelSegments[wheel.selected];
   const [story, setStory] = useState("");
   const [url, setUrl] = useState("");
   const [preparedInvitation, setPreparedInvitation] =
@@ -206,7 +208,6 @@ export default function YaldaWheel({
   const [status, setStatus] = useState("");
   const [manualCopy, setManualCopy] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [previewHost, setPreviewHost] = useState(false);
   const [inbound, setInbound] = useState(false);
   const mounted = useRef(false);
   const revision = useRef(0);
@@ -238,15 +239,14 @@ export default function YaldaWheel({
       ? buildYaldaUrl(location.origin, language, selected.id)
       : "";
     setUrl(built || "");
-    setPreviewHost(
-      location.hostname.endsWith(".manus.computer") ||
-        ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)
-    );
     const params = new URLSearchParams(location.search);
-    setInbound(
-      params.get("via") === "friend" &&
-        hafezFortunes.some(segment => segment.id === params.get("story"))
-    );
+    const storyId = params.get("story");
+    const sharedFortune = params.get("via") === "friend"
+      ? hafezFortunes.find(fortune => fortune.id === storyId)
+      : undefined;
+    setSharedFortuneId(sharedFortune?.id ?? null);
+    setInbound(Boolean(sharedFortune));
+    if (sharedFortune) showDialog("fortune");
   }, [selected?.id, language]);
   useEffect(() => {
     // Preserve the optional story, but never retain an old-language card or async status.
@@ -335,7 +335,6 @@ export default function YaldaWheel({
     );
     setManualCopy(false);
     setStatus(text ? copy.prepared : copy.urlUnavailable);
-    if (placement === "hero") showDialog(null);
   }
   async function shareInvitation(method: "copy" | "native") {
     if (!invitation || pending.current !== null) return;
@@ -468,9 +467,6 @@ export default function YaldaWheel({
                 );
               })}
           </ol>
-          {invitation && (
-            <p className="y-wheel-result-note">{copy.badgeNote}</p>
-          )}
         </div>
 
         <figure className="y-wheel-figure y-wheel-book-figure">
@@ -549,9 +545,9 @@ export default function YaldaWheel({
                   <p className="y-wheel-invite-hint">{copy.inviteHint}</p>
                 </>
               )}
-              {(placement !== "hero" || invitation) && <div className="y-wheel-result-card y-wheel-invite-card">
+              {placement !== "hero" && <div className="y-wheel-result-card y-wheel-invite-card">
                 <div>
-                  {placement !== "hero" && <>
+                  <>
                   <label className="y-wheel-label" htmlFor={storyId}>
                     {copy.question}
                   </label>
@@ -578,28 +574,22 @@ export default function YaldaWheel({
                   >
                     {invitation ? copy.rebuild : copy.build}
                   </button>
-                  </>}
+                  </>
                   {!url && (
                     <p className="y-wheel-result-note">{copy.urlUnavailable}</p>
                   )}
                   {invitation && (
                     <div className="y-wheel-invitation" aria-busy={busy}>
-                      <h3>{copy.shareTitle}</h3>
+                      <h3 className="font-serif">{copy.shareTitle}</h3>
                       <p className="y-wheel-invitation-text" dir="auto">
                         {invitation}
                       </p>
-                      {previewHost && (
-                        <p className="y-wheel-link-disclosure" id={previewId}>
-                          {copy.previewLink}
-                        </p>
-                      )}
                       <div className="y-wheel-share-actions">
                         <button
                           type="button"
                           className="y-wheel-action"
                           onClick={() => shareInvitation("copy")}
                           disabled={busy}
-                          aria-describedby={previewHost ? previewId : undefined}
                         >
                           {copy.copy}
                         </button>
@@ -608,7 +598,6 @@ export default function YaldaWheel({
                           className="y-wheel-action"
                           onClick={() => shareInvitation("native")}
                           disabled={busy}
-                          aria-describedby={previewHost ? previewId : undefined}
                         >
                           {copy.native}
                         </button>
@@ -618,7 +607,6 @@ export default function YaldaWheel({
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-disabled={busy || undefined}
-                          aria-describedby={previewHost ? previewId : undefined}
                           onClick={event => {
                             if (busy || pending.current !== null)
                               event.preventDefault();
@@ -779,32 +767,52 @@ export default function YaldaWheel({
           key="invitation"
           kind="invitation"
           language={language}
-          title={copy.inviteContinue}
-          description={copy.question}
+          title={invitation ? copy.shareTitle : copy.inviteContinue}
+          description={invitation ? copy.privacy : copy.question}
           closeLabel={copy.closeFortune}
           onClose={() => showDialog(null)}
           onReturnFocus={returnFocus}
         >
           <div className="y-wheel-result-card y-wheel-invite-card y-wheel-invite-dialog-card">
-            <label className="y-wheel-label" htmlFor={`${storyId}-dialog`}>
-              {copy.question}
-            </label>
-            <textarea
-              id={`${storyId}-dialog`}
-              maxLength={YALDA_STORY_MAX_LENGTH}
-              value={story}
-              aria-describedby={`${privacyId}-dialog`}
-              onChange={event => {
-                setStory(event.target.value.slice(0, YALDA_STORY_MAX_LENGTH));
-                invalidateInvitation();
-              }}
-            />
-            <p className="y-wheel-result-note" id={`${privacyId}-dialog`}>
-              {copy.privacy}
-            </p>
-            <button type="button" className="y-wheel-action" onClick={prepare} disabled={!url || busy}>
-              {copy.build}
-            </button>
+            {invitation ? (
+              <>
+                <p className="y-wheel-invitation-text" dir="auto">{invitation}</p>
+                <p className="y-wheel-result-note" role="status" aria-live="polite">{status}</p>
+                <div className="y-wheel-share-actions">
+                  <button type="button" className="y-wheel-action" onClick={() => shareInvitation("copy")} disabled={busy}>{copy.copy}</button>
+                  <button type="button" className="y-wheel-action" onClick={() => shareInvitation("native")} disabled={busy}>{copy.native}</button>
+                  <a className="y-wheel-action" href={`https://wa.me/?text=${encodeURIComponent(invitation)}`} target="_blank" rel="noopener noreferrer" aria-disabled={busy || undefined} onClick={event => { if (busy || pending.current !== null) event.preventDefault(); }}>{copy.whatsapp}</a>
+                </div>
+                {manualCopy && (
+                  <label className="y-wheel-label">
+                    {copy.manual}
+                    <textarea readOnly value={invitation} dir="auto" onFocus={event => event.currentTarget.select()} />
+                  </label>
+                )}
+              </>
+            ) : (
+              <>
+                <label className="y-wheel-label" htmlFor={`${storyId}-dialog`}>
+                  {copy.question}
+                </label>
+                <textarea
+                  id={`${storyId}-dialog`}
+                  maxLength={YALDA_STORY_MAX_LENGTH}
+                  value={story}
+                  aria-describedby={`${privacyId}-dialog`}
+                  onChange={event => {
+                    setStory(event.target.value.slice(0, YALDA_STORY_MAX_LENGTH));
+                    invalidateInvitation();
+                  }}
+                />
+                <p className="y-wheel-result-note" id={`${privacyId}-dialog`}>
+                  {copy.privacy}
+                </p>
+                <button type="button" className="y-wheel-action" onClick={prepare} disabled={!url || busy}>
+                  {copy.build}
+                </button>
+              </>
+            )}
           </div>
         </YaldaExperienceDialog>
       )}

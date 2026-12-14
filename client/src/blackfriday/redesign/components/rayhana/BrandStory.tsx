@@ -25,7 +25,7 @@ export default function BrandStory({
       aria-labelledby="brand-story-title"
     >
       <div className="section-shell">
-        <header className="bs-intro">
+        <header className="bs-intro items-center">
           <div>
             <p className="eyebrow">{c.eyebrow}</p>
             <h2 className="font-serif" id="brand-story-title">{c.title}</h2>

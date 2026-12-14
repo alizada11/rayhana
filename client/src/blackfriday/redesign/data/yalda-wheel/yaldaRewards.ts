@@ -362,9 +362,9 @@ export const yaldaRewardCopy = {
     tabNotice:
       "This limit is browser-local, not identity verification. Other tabs show the same result. Clearing browser data or using another browser or device can bypass it.",
     loading: "Checking this browser’s result and active coupons…",
-    spinsRemaining: "Spins remaining from this IP address: {count}",
+    spinsRemaining: "Chances remaining: {count}",
     spinsRemainingOne: "You have one chance remaining.",
-    spinLimitReached: "This IP address has reached its spin limit.",
+    spinLimitReached: "You have used all your available chances.",
     storageUnavailable:
       "Secure result retention is unavailable in this browser. Spinning is blocked to prevent repeat attempts.",
     invalidRecord:
@@ -421,9 +421,9 @@ export const yaldaRewardCopy = {
     tabNotice:
       "دا محدودیت یوازې په همدې براوزر کې دی، د هویت تایید نه دی. بل ټب هماغه پایله ښيي؛ د زېرمتون پاکول یا بل براوزر او وسیله یې تېرولای شي.",
     loading: "د همدې براوزر پایله او فعال کوډونه کتل کېږي…",
-    spinsRemaining: "له دې IP پتې څخه پاتې چورلېدل: {count}",
+    spinsRemaining: "پاتې چانسونه: {count}",
     spinsRemainingOne: "تاسو یوازې یو چانس لرئ.",
-    spinLimitReached: "له دې IP پتې څخه د چورلېدو ټاکلی حد پوره شوی دی.",
+    spinLimitReached: "تاسو خپل ټول شته چانسونه کارولي دي.",
     storageUnavailable:
       "په دې براوزر کې د پایلې خوندي ساتل نشته؛ د بیا هڅې د مخنیوي لپاره څرخول بند دي.",
     invalidRecord:

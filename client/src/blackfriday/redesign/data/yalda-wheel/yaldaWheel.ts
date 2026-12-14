@@ -45,7 +45,7 @@ export const yaldaWheelCopy = {
     title: "نیت کن؛ فال حافظت را باز کن.",
     intro:
       "از هر جای دنیا، شب چله دور یک دسترخوان جمع می‌شویم. فال یلدا را با یک دوست شریک بساز؛ به یاد غذای محبوب و دوستی عزیز.",
-    note: "فال حافظ رایگان و بدون شماره است؛ برای شعرخوانی و تأمل، نه پیش‌گویی. غزلت را بخوان؛ سپس اگر خواستی، چرخ نمایشی هدیه را ببین.",
+    note: "فال حافظ رایگان و بدون شماره است؛ برای شعرخوانی و تأمل، نه پیش‌گویی. غزلت را بخوان؛ سپس اگر خواستی، چرخ شانس هدیه را ببین.",
     bookName: "دیوان حافظ",
     bookSubtitle: "به رسم شب چله",
     viewFortune: "دیدن فال من",
@@ -75,14 +75,12 @@ export const yaldaWheelCopy = {
     sourceGhazal: "غزل",
     resultNote:
       "برداشت بالا نوشتهٔ ریحانه است، نه ترجمهٔ شعر حافظ. اگر خواستی، خاطره‌ای کوتاه به دعوتت اضافه کن.",
-    question: "خاطره‌ات از غذا یا یک دوست (اختیاری، تا ۲۰۰ نویسه)",
+    question: "خاطره‌ات از غذا یا یک دوست (اختیاری، تا ۲۰۰ کاراکتر)",
     privacy:
       "متن فقط در حافظهٔ همین صفحه می‌ماند و به سرور یا فضای ذخیره‌سازی فرستاده نمی‌شود. فقط با انتخاب خودت، متن دعوت به ابزار کاپی یا اشتراک سپرده می‌شود. نام، شماره یا ایمیل لازم نیست.",
     build: "دعوت من را آماده کن",
     rebuild: "دعوت را به‌روز کن",
     prepared: "دعوت آماده است؛ هنوز پیامی برای دوستی فرستاده نشده است.",
-    badgeNote:
-      "نشان «راوی یلدا» فقط برای آماده‌کردن دعوت است؛ نمادین است و ارسال به دوست را تأیید نمی‌کند.",
     introRayhana:
       "ریحانه؛ برای غذاهایی که ما را دور یک دسترخوان جمع می‌کنند. فال یلدا را با یک دوست شریک بساز.",
     shareTitle: "دعوت یلدایی تو",
@@ -164,8 +162,6 @@ export const yaldaWheelCopy = {
     build: "Prepare my invitation",
     rebuild: "Update invitation",
     prepared: "Your invitation is ready. No message has been sent to a friend.",
-    badgeNote:
-      "The “Yalda storyteller” badge marks invitation preparation only, not a real prize or a sent message.",
     introRayhana:
       "Rayhana — made for meals that bring us together. Share your Yalda fortune with a friend.",
     shareTitle: "Your Yalda invitation",
@@ -250,8 +246,6 @@ export const yaldaWheelCopy = {
     build: "زما بلنه چمتو کړه",
     rebuild: "بلنه نوې کړه",
     prepared: "بلنه چمتو ده؛ ملګري ته لا پیغام نه دی لېږل شوی.",
-    badgeNote:
-      "د «یلدا کیسه‌ویونکي» نښان یوازې د بلنې د چمتو کولو لپاره دی؛ رښتینې جایزه یا د لېږلو تایید نه دی.",
     introRayhana:
       "ریحانه؛ د هغو خوړو لپاره چې موږ د یوه دسترخوان پر شاوخوا راټولوي. د یلدا فال له یوه ملګري سره شریک کړه.",
     shareTitle: "ستا د یلدا بلنه",

@@ -187,7 +187,7 @@ export default function DirectStoreLinks({
       >
         <Globe2 size={16} aria-hidden="true" />
         <div>
-          <p>{countryNote}</p>
+          {!(campaign === "yalda" && !automatic) && <p>{countryNote}</p>}
           {automatic &&
             selected?.id === "DE" &&
             preference.suggestion?.regional && (

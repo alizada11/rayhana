@@ -27,8 +27,6 @@ export const yaldaSocialCopy = {
     ownFortune:
       "دوستت فال خودش را می‌گیرد؛ نتیجهٔ تو منتقل نمی‌شود. این دعوت چانس اضافه یا پاداش معرفی ندارد.",
     chooser: "گیرنده را خودت انتخاب می‌کنی؛ پیام خودکار فرستاده نمی‌شود.",
-    previewLink:
-      "این پیوند فعلاً نسخهٔ پیش‌نمایش را باز می‌کند؛ پیش از اشتراک این نکته را در نظر بگیر.",
     original: "بیت اصلی حافظ؛ دعوت از ریحانه",
     source: "حافظ · غزل",
     unavailable: "پیوند دعوت در این مرورگر در دسترس نیست.",
@@ -67,8 +65,6 @@ export const yaldaSocialCopy = {
     ownFortune:
       "Your friend draws their own fortune; your result is not transferred. Inviting adds no chance or referral bonus.",
     chooser: "You choose the recipient. No message is sent automatically.",
-    previewLink:
-      "This link currently opens the preview version. Please note this before sharing.",
     original: "Original Hafez verse; invitation by Rayhana",
     source: "Hafez · Ghazal",
     unavailable: "The invitation link is unavailable in this browser.",
@@ -108,8 +104,6 @@ export const yaldaSocialCopy = {
     ownFortune:
       "ملګری دې خپل فال اخلي؛ ستا پایله نه لېږدول کېږي. بلنه اضافي چانس یا د معرفۍ انعام نه ورکوي.",
     chooser: "ترلاسه کوونکی پخپله ټاکې؛ پیغام په اتومات ډول نه لېږل کېږي.",
-    previewLink:
-      "دا تړونی اوس د مخکتنې نسخه پرانیزي؛ له شریکولو مخکې دې ټکي ته پام وکړه.",
     original: "د حافظ اصلي بیت؛ بلنه د ریحانې",
     source: "حافظ · غزل",
     unavailable: "په دې براوزر کې د بلنې تړونی نشته.",
@@ -136,15 +130,11 @@ export function buildYaldaSocial(
   const url = buildYaldaUrl(origin, language, fortune.id);
   if (!url) return null;
   const text = `${yaldaSocialCopy[language].invitation}\n\n${url}`;
-  const hostname = new URL(url).hostname;
   return {
     url,
     text,
     whatsapp: `https://wa.me/?text=${encodeURIComponent(text)}`,
     telegram: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(yaldaSocialCopy[language].invitation)}`,
-    previewHost:
-      hostname.endsWith(".manus.computer") ||
-      ["localhost", "127.0.0.1", "[::1]"].includes(hostname),
   };
 }
 
@@ -267,11 +257,8 @@ export async function shareYaldaStory(
   nav: Partial<Pick<Navigator, "share" | "canShare">> = navigator
 ): Promise<YaldaNativeShareOutcome> {
   try {
-    if (
-      typeof nav.share !== "function" ||
-      typeof nav.canShare !== "function" ||
-      !nav.canShare({ files: [file] })
-    )
+    if (typeof nav.share !== "function") return "unsupported";
+    if (typeof nav.canShare === "function" && !nav.canShare({ files: [file] }))
       return "unsupported";
     // File is prepared BEFORE this click: no awaited generation consumes user activation.
     await nav.share({ files: [file], text });

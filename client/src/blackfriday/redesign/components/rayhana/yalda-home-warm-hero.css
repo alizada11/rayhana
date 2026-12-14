@@ -121,9 +121,9 @@
 .yalda-campaign.is-ltr .y-hero-title > span { font-size: 1em; }
 .yalda-campaign.is-ltr .y-hero-title em { display: block; }
 .yalda-campaign.is-rtl .y-hero-title {
-  font-size: clamp(35px, 3.8vw, 60px);
-  line-height: 1.65;
-  letter-spacing: -1.3px;
+  font-size: clamp(54px, 6.1vw, 78px);
+  line-height: 1.3;
+  letter-spacing: -1.5px;
   font-weight: 800;
 }
 .yalda-campaign .y-hero-title > span {
@@ -175,14 +175,32 @@
 }
 .yalda-campaign .y-wheel-section--hero .y-wheel-actions {
   display: flex;
+  width: 100%;
   flex-wrap: wrap;
   align-items: stretch;
+  justify-content: stretch;
   gap: 10px;
   text-align: start;
 }
+.yalda-campaign .y-wheel-section--hero .y-wheel-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  text-align: start;
+}
+.yalda-campaign .y-wheel-section--hero .y-wheel-badge {
+  align-self: flex-start;
+  margin: 0;
+}
+.yalda-campaign .y-wheel-section--hero .y-wheel-preview-note {
+  max-width: 68ch;
+  margin: 0;
+  line-height: 1.8;
+}
 .yalda-campaign .y-wheel-section--hero .y-wheel-spin {
   width: auto;
-  flex: 1 1 calc(50% - 5px);
+  flex: 1 1 0;
   min-width: 0;
   min-height: 46px;
   margin-inline: 0;
@@ -207,32 +225,41 @@
   border-color: #8f1538;
 }
 .yalda-campaign .y-wheel-hero-secondary-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  width: 100%;
   gap: 10px;
 }
 .yalda-campaign .y-wheel-hero-secondary-actions .y-wheel-invite-open {
-  flex: 0 1 auto;
-  width: auto;
-  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
   padding: 8px 14px;
   font-size: 14px;
   line-height: 1.4;
 }
 .yalda-campaign .y-wheel-hero-secondary-actions .y-hero-products-link {
-  flex: 0 1 auto;
-  min-height: 44px;
-  padding: 8px 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
   margin-top: 0;
   font-size: 14px;
+  text-align: center;
 }
 .yalda-campaign .y-wheel-invite-hint {
-  flex: 0 0 100%;
-  margin: -2px 0 0;
+  width: 100%;
+  max-width: 64ch;
+  margin: 0;
   color: #735c4b;
   font-size: 12px;
-  line-height: 1.65;
+  line-height: 1.8;
+  text-align: start;
 }
 .yalda-campaign .y-wheel-section--hero .y-wheel-spin:hover:not(:disabled) {
   color: #fff8ee;
@@ -278,6 +305,11 @@
   .yalda-campaign .y-hero-title,
   .yalda-campaign.is-rtl .y-hero-title {
     font-size: clamp(34px, 4.1vw, 48px);
+  }
+  .yalda-campaign.is-rtl .y-hero-title {
+    font-size: clamp(50px, 6.1vw, 66px);
+    line-height: 1.35;
+    letter-spacing: -1px;
   }
   .yalda-campaign.is-ltr .y-hero-title {
     font-size: clamp(47px, 6.35vw, 72px);
@@ -362,10 +394,15 @@
     padding: 9px 14px;
   }
   .yalda-campaign .y-wheel-hero-secondary-actions .y-wheel-invite-open {
-    flex-basis: auto;
+    width: 100%;
   }
   .yalda-campaign .y-wheel-hero-secondary-actions .y-hero-products-link {
     margin-top: 0;
+  }
+}
+@media (max-width: 560px) {
+  .yalda-campaign .y-wheel-hero-secondary-actions {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (prefers-reduced-motion: reduce) {

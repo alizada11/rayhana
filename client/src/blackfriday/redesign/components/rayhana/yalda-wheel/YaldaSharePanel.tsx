@@ -37,6 +37,7 @@ export default function YaldaSharePanel({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [manual, setManual] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const revision = useRef(0);
   const locked = useRef(false);
   const mounted = useRef(false);
@@ -96,6 +97,11 @@ export default function YaldaSharePanel({
   }
   async function nativeShare() {
     if (!currentCard || !social || locked.current) return;
+    if (typeof navigator.share !== "function") {
+      setShareOpen(open => !open);
+      setStatus(copy.unsupported);
+      return;
+    }
     locked.current = true;
     setBusy(true);
     const request = revision.current;
@@ -104,7 +110,8 @@ export default function YaldaSharePanel({
     const outcome = await shareYaldaStory(currentCard.file, social.text);
     if (mounted.current && request === revision.current) {
       setStatus(copy[outcome]);
-      setManual(outcome !== "handedOff");
+      setManual(false);
+      if (outcome !== "handedOff") setShareOpen(true);
     }
     locked.current = false;
     if (mounted.current) setBusy(false);
@@ -122,6 +129,7 @@ export default function YaldaSharePanel({
         setStatus(copy.copied);
         emitYaldaJourney("share_start", language, "copy");
         setManual(false);
+        setShareOpen(false);
       }
     } catch {
       if (mounted.current && request === revision.current) {
@@ -148,7 +156,7 @@ export default function YaldaSharePanel({
       lang={language === "fa" ? "fa-AF" : language === "ps" ? "ps-AF" : "en"}
       aria-labelledby={`${id}-title`}
     >
-      <h3 className="y-social-title" id={`${id}-title`}>
+      <h3 className="y-social-title font-serif" id={`${id}-title`}>
         {copy.title}
       </h3>
       <p className="y-social-intro">{copy.intro}</p>
@@ -183,7 +191,6 @@ export default function YaldaSharePanel({
       </div>
       <div id={disclosure} className="y-social-note">
         <p>{copy.chooser}</p>
-        {social?.previewHost && <p>{copy.previewLink}</p>}
       </div>
       {!social && <p className="y-social-note">{copy.unavailable}</p>}
       {currentCard && (
@@ -212,6 +219,19 @@ export default function YaldaSharePanel({
             >
               {copy.share}
             </button>
+            {shareOpen && social && (
+              <div className="y-social-share-menu" role="group" aria-label={copy.other}>
+                <a href={social.whatsapp} target="_blank" rel="noopener noreferrer" onClick={event => preventWhileBusy(event, "whatsapp")}>
+                  {copy.whatsapp}
+                </a>
+                <a href={social.telegram} target="_blank" rel="noopener noreferrer" onClick={event => preventWhileBusy(event, "telegram")}>
+                  {copy.telegram}
+                </a>
+                <button type="button" onClick={copyLink} disabled={busy}>
+                  {copy.copy}
+                </button>
+              </div>
+            )}
           </div>
         </figure>
       )}

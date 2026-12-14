@@ -628,11 +628,21 @@ export default function HomeImproved({
         >
           <span id="markets" className="section-anchor" />
           <div className="rp-section-heading">
-            <p className="eyebrow">{r.chooseEyebrow}</p>
-            <h2 id="direct-store-heading" tabIndex={-1} className="font-serif">
-              {direct.title}
-            </h2>
-            <p>{direct.body}</p>
+            <div className="rp-section-heading-copy">
+              <p className="eyebrow">{r.chooseEyebrow}</p>
+              <h2 id="direct-store-heading" tabIndex={-1} className="font-serif">
+                {direct.title}
+              </h2>
+            </div>
+            <div className="rp-section-heading-support">
+              <p className="rp-section-heading-description">{direct.body}</p>
+              {isYalda && (
+                <p className="rp-section-heading-note">
+                  <Globe2 size={17} aria-hidden="true" />
+                  <span>{locationCopy[language].manual}</span>
+                </p>
+              )}
+            </div>
           </div>
           <DirectStoreLinks
             language={language}

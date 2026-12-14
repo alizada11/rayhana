@@ -154,6 +154,44 @@
 
 /* Stores retain their actual country, availability and selection behavior. */
 .yalda-campaign .rp-selection { color: var(--ink); background: var(--paper); }
+.yalda-campaign .rp-section-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: clamp(28px, 5vw, 76px);
+  max-width: none;
+  margin-bottom: 38px;
+}
+.yalda-campaign .rp-section-heading-copy,
+.yalda-campaign .rp-section-heading-description {
+  min-width: 0;
+}
+.yalda-campaign .rp-section-heading-copy .eyebrow {
+  margin-bottom: 12px;
+}
+.yalda-campaign .rp-section-heading h2 {
+  margin: 0;
+}
+.yalda-campaign .rp-section-heading-description {
+  max-width: 48ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(16px, 1.25vw, 19px);
+  line-height: 1.9;
+}
+.yalda-campaign .rp-section-heading-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 14px 0 0;
+  color: var(--red);
+  font-size: 13px;
+  line-height: 1.8;
+}
+.yalda-campaign .rp-section-heading-note svg {
+  flex: 0 0 auto;
+  margin-top: 3px;
+}
 .yalda-campaign .ds-featured {
   color: var(--ink); background: #f3e8d8; border-color: var(--line);
   border-inline-start-color: var(--red); border-radius: 26px 18px 26px 18px;
@@ -428,6 +466,33 @@
 }
 .yalda-campaign .y-social-card-preview img { width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
 .yalda-campaign .y-social-preview { margin-block: 18px; }
+.yalda-campaign .y-social-share-menu {
+  display: grid;
+  flex: 1 0 100%;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px;
+  background: #f5ecdf;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.yalda-campaign .y-social-share-menu :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  color: var(--burgundy);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font: inherit;
+  font-size: 13px;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
 .yalda-campaign .y-social-preview > img { display: block; width: min(100%, 280px); height: auto; object-fit: contain; margin-inline: auto; border-radius: 3px; background: #fff8ee; box-shadow: 0 12px 30px #5b10281c, 0 2px 5px #78503a18; }
 .yalda-campaign .y-social-preview figcaption { color: var(--muted); margin-top: 10px; font-size: 12px; text-align: center; }
 .yalda-campaign .y-social-options { padding-top: 8px; border-top: 1px solid var(--line); }
@@ -453,6 +518,13 @@
   .yalda-campaign .bs-photo img { border-radius: 32px 32px 18px 18px; }
   .yalda-campaign .y-social-panel { padding: 16px; }
   .yalda-campaign :is(.y-welcome-actions, .y-social-actions, .y-social-card-actions, .y-social-preview-actions) > :is(a, button) { flex: 1 1 160px; }
+}
+@media (max-width: 760px) {
+  .yalda-campaign .rp-section-heading {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-bottom: 28px;
+  }
 }
 
 /* A short invitation needs its own compact shell, not the full poem's width. */

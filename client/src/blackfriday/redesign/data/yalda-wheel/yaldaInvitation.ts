@@ -30,7 +30,7 @@ export function buildYaldaUrl(
     return null;
   const safeOrigin = safeHttpOrigin(origin);
   if (!safeOrigin) return null;
-  const url = new URL(`/yalda/${language}`, safeOrigin);
+  const url = new URL(`/${language}/yalda`, safeOrigin);
   url.searchParams.set("via", "friend");
   url.searchParams.set("story", storyId);
   return url.toString();

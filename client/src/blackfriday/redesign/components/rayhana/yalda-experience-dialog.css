@@ -21,7 +21,7 @@
   isolation: isolate;
   color: #fff8ee;
   background: #5b1028;
-  border: 1px solid #c9a45c;
+  border: 1px solid #aaa;
   border-radius: 22px;
   box-shadow: 0 24px 80px #21081166;
   font-family: Poppins, sans-serif;
@@ -118,7 +118,7 @@
   padding: 10px 12px;
   color: #5b1028;
   background: #f5e6d4;
-  border: 1px solid #c9a45c;
+  border: 1px solid #aaa;
   border-radius: 12px;
   font-family: inherit;
   font-size: 12px;
@@ -202,9 +202,25 @@
 }
 
 .yalda-campaign.y-experience-dialog .y-wheel-invite-dialog-card textarea {
+  position: relative;
+  z-index: 1;
   width: 100%;
   min-height: 130px;
   margin: 0;
+  padding: 14px 16px;
+  color: #5b1028;
+  background: #fffdf8;
+  border: 1px solid #c9a45c;
+  border-radius: 12px;
+  box-shadow: inset 0 1px 3px #5b10280d;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.yalda-campaign.y-experience-dialog .y-wheel-invite-dialog-card textarea:focus-visible {
+  border-color: #8f1538;
+  outline: 2px solid #8f1538;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px #8f15381a;
 }
 
 .yalda-campaign.y-experience-dialog .y-wheel-invite-dialog-card .y-wheel-result-note {
