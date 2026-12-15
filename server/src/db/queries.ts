@@ -1909,11 +1909,15 @@ export const getActiveYaldaRewardCouponWeights = async () => {
     .groupBy(yaldaRewardCoupons.rewardKind);
   const activeKinds = new Set(rows.map(row => row.rewardKind));
   const groups = [
+    { weight: 120, kinds: ["both5"] },
     { weight: 120, kinds: ["pot5", "pot5Extra"] },
     { weight: 100, kinds: ["pot10", "mandoline10"] },
+    { weight: 100, kinds: ["both10"] },
     { weight: 40, kinds: ["single15"] },
+    { weight: 40, kinds: ["pot15"] },
     { weight: 40, kinds: ["combo15"] },
     { weight: 60, kinds: ["mandoline5"] },
+    { weight: 40, kinds: ["mandolineGift"] },
   ];
   const weights: Record<string, number> = {};
   for (const group of groups) {
@@ -2037,11 +2041,15 @@ export const selectYaldaRewardCoupon = async (
     if (available.length === 0) return null;
 
     const groups = [
+      { weight: 120, kinds: ["both5"] },
       { weight: 120, kinds: ["pot5", "pot5Extra"] },
       { weight: 100, kinds: ["pot10", "mandoline10"] },
+      { weight: 100, kinds: ["both10"] },
       { weight: 40, kinds: ["single15"] },
+      { weight: 40, kinds: ["pot15"] },
       { weight: 40, kinds: ["combo15"] },
       { weight: 60, kinds: ["mandoline5"] },
+      { weight: 40, kinds: ["mandolineGift"] },
     ];
     const availableGroups = groups
       .map(group => ({

@@ -177,6 +177,14 @@ export type YaldaWheelSegment = {
 
 const wheelOptionGroups: Omit<YaldaWheelSegment, "weight">[] = [
   {
+    id: "both-5",
+    rewardKinds: ["both5"],
+    percent: 5,
+    label: { fa: "هر دو", ps: "دواړه", en: "Both" },
+    fill: "#244B35",
+    ink: "#FFF8EE",
+  },
+  {
     id: "pot-5",
     rewardKinds: ["pot5", "pot5Extra"],
     percent: 5,
@@ -197,11 +205,27 @@ const wheelOptionGroups: Omit<YaldaWheelSegment, "weight">[] = [
     ink: "#FFF8EE",
   },
   {
+    id: "both-10",
+    rewardKinds: ["both10"],
+    percent: 10,
+    label: { fa: "هر دو", ps: "دواړه", en: "Both" },
+    fill: "#8F1538",
+    ink: "#FFF8EE",
+  },
+  {
     id: "single-15",
     rewardKinds: ["single15"],
     percent: 15,
     label: { fa: "یک محصول", ps: "یو توکی", en: "One item" },
     fill: "#FFF8EE",
+    ink: "#5B1028",
+  },
+  {
+    id: "pot-15",
+    rewardKinds: ["pot15"],
+    percent: 15,
+    label: { fa: "دیگ", ps: "دیګ", en: "Pot" },
+    fill: "#D5A85F",
     ink: "#5B1028",
   },
   {
@@ -223,6 +247,14 @@ const wheelOptionGroups: Omit<YaldaWheelSegment, "weight">[] = [
     label: { fa: "ماندولین", ps: "ماندولین", en: "Mandoline" },
     fill: "#8F1538",
     ink: "#FFF8EE",
+  },
+  {
+    id: "mandoline-gift",
+    rewardKinds: ["mandolineGift"],
+    percent: 0,
+    label: { fa: "ماندولین", ps: "ماندولین", en: "Mandoline" },
+    fill: "#D5A85F",
+    ink: "#5B1028",
   },
 ];
 
