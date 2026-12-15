@@ -351,7 +351,7 @@ export default function DashboardYalda() {
                   required
                   minLength={4}
                   maxLength={128}
-                  pattern="[A-Za-z0-9._\\x2d]+"
+                  pattern="(?:[A-Za-z0-9._]|-)+"
                   autoCapitalize="characters"
                   className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono"
                   value={form.code}
