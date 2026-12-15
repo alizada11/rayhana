@@ -172,7 +172,14 @@ export const createCoupon = async (req: Request, res: Response) => {
     return res.status(201).json(record);
   } catch (error) {
     console.error("Could not create Yalda reward coupon", error);
-    return res.status(409).json({ error: "Coupon code already exists" });
+    const databaseError = error as { code?: unknown; constraint?: unknown };
+    if (
+      databaseError.code === "23505" &&
+      databaseError.constraint === "yalda_reward_coupons_market_code_unique"
+    ) {
+      return res.status(409).json({ error: "Coupon code already exists" });
+    }
+    return res.status(500).json({ error: "Could not create coupon" });
   }
 };
 
