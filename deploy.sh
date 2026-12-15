@@ -3,24 +3,35 @@
 set -e
 
 BRANCH="SEOBugsFixed"
+SCRIPT_PATH="${BASH_SOURCE[0]}"
 
-echo "Fetching latest code from $BRANCH..."
-git fetch origin
+if [ "${1:-}" != "--after-reset" ]; then
+  echo "Fetching latest code from $BRANCH..."
+  git fetch origin
 
-echo "Checking out $BRANCH..."
-git checkout $BRANCH
+  echo "Checking out $BRANCH..."
+  git checkout "$BRANCH"
 
-echo "Resetting to origin/$BRANCH..."
-git reset --hard origin/$BRANCH
+  echo "Resetting to origin/$BRANCH..."
+  git reset --hard "origin/$BRANCH"
 
-echo "Cleaning untracked files..."
-# Keep important runtime files/folders
-git clean -fd \
-  -e deploy.sh \
-  -e .env \
-  -e server/.env \
-  -e uploads \
-  -e dist/public/googlee3753bcddcf603d2.html
+  echo "Cleaning untracked files..."
+  # Keep important runtime files/folders
+  git clean -fd \
+    -e deploy.sh \
+    -e .env \
+    -e server/.env \
+    -e uploads \
+    -e dist/public/googlee3753bcddcf603d2.html
+
+  # The current shell may still have the pre-reset script buffered. Restart
+  # from the updated file so the deployment always runs the fetched steps.
+  if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then
+    bash "$SCRIPT_PATH" --after-reset
+    return $?
+  fi
+  exec bash "$SCRIPT_PATH" --after-reset
+fi
 
 echo "Installing root dependencies..."
 pnpm install --frozen-lockfile
