@@ -9,7 +9,8 @@
     "dev": "nodemon",
     "build": "tsc",
     "start": "node dist/index.js",
-    "db:push": "drizzle-kit push"
+    "db:push": "drizzle-kit push",
+    "db:migrate:yalda-offer-types": "node scripts/apply-yalda-offer-types.cjs"
   },
   "dependencies": {
     "@json2csv/plainjs": "^6.0.0",

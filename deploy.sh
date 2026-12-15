@@ -30,6 +30,8 @@ pnpm --dir server install --frozen-lockfile
 
 echo "Migrate new tables"
 pnpm db:push
+echo "Update Yalda coupon offer constraints"
+pnpm --dir server db:migrate:yalda-offer-types
 echo "Building project..."
 pnpm build
 
