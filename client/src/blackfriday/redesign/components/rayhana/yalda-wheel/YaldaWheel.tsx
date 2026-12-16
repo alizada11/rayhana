@@ -767,7 +767,7 @@ export default function YaldaWheel({
           key="invitation"
           kind="invitation"
           language={language}
-          title={invitation ? copy.shareTitle : copy.inviteContinue}
+          title={invitation ? copy.shareTitle : copy.inviteTitle}
           description={invitation ? copy.privacy : copy.question}
           closeLabel={copy.closeFortune}
           onClose={() => showDialog(null)}
