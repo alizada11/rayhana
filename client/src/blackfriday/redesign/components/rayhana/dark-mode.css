@@ -310,6 +310,129 @@
 }
 
 /* Yalda home hero: its warm light palette is separate from Black Friday's. */
+.dark .yalda-campaign {
+  --cream: #fff8ee;
+}
+
+.dark .yalda-campaign .ds-sticky-buy {
+  color: #f5f1e8;
+  background: #202329;
+  border-color: #3d4148;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 38%);
+}
+
+.dark .yalda-campaign .ds-sticky-store small {
+  color: #c2bdb5;
+}
+
+.dark .yalda-campaign .rp-section-heading-note {
+  color: #f2b5c5;
+}
+
+.dark .yalda-campaign .rp-risk-columns :is(svg, h3) {
+  color: #a8d7c4;
+}
+
+.dark .yalda-campaign .tm-more-reviews > summary {
+  color: #f5f1e8;
+  background: #202329;
+  border-color: #50555e;
+}
+
+.dark .yalda-campaign .tm-more-reviews > summary:hover {
+  color: #fff8ee;
+  background: #292d34;
+  border-color: #a8d7c4;
+}
+
+.dark .yalda-campaign .quality-section {
+  color: #f5f1e8;
+  background: #171a1f;
+  border-color: #3d4148;
+}
+
+.dark .yalda-campaign :is(.quality-intro, .proof-item p) {
+  color: #c2bdb5;
+}
+
+.dark .yalda-campaign .proof-item h3 {
+  color: #f5f1e8;
+}
+
+.dark .yalda-campaign .proof-item {
+  border-color: #3d4148;
+}
+
+.dark .yalda-campaign .proof-number {
+  color: #a8d7c4;
+  background: #202329;
+  border-color: #648875;
+}
+
+.dark .yalda-campaign .mandoline-offer-badge,
+.dark .yalda-campaign .video-pill {
+  color: #f5f1e8;
+  background: #202329;
+  border-color: #648875;
+}
+
+.dark .yalda-campaign .spec-strip {
+  color: #f5f1e8;
+  background: #202329;
+  border-color: #3d4148;
+}
+
+.dark .yalda-campaign .spec-strip-inner strong {
+  color: #a8d7c4;
+}
+
+.dark .yalda-campaign :is(.spec-strip-inner span, .spec-source) {
+  color: #c2bdb5;
+}
+
+.dark .yalda-campaign .brand-story-section {
+  color: #f5f1e8;
+  background: #171a1f;
+  border-color: #3d4148;
+}
+
+.dark .yalda-campaign .bs-intro h2,
+.dark .yalda-campaign .bs-chapters h3 {
+  color: #f5f1e8;
+}
+
+.dark .yalda-campaign :is(
+  .bs-intro-text,
+  .bs-chapters li p:last-child,
+  .bs-photo figcaption
+) {
+  color: #c2bdb5;
+}
+
+.dark .yalda-campaign .bs-chapters li {
+  border-color: #3d4148;
+}
+
+.dark .yalda-campaign .bs-scene-label {
+  color: #f2b5c5;
+}
+
+.dark .yalda-campaign .bs-scene-number {
+  color: #a8d7c4;
+  background: #202329;
+  border-color: #648875;
+}
+
+.dark .yalda-campaign .bs-signature {
+  color: #a8d7c4;
+}
+
+.dark .yalda-campaign .bs-actions .button.outline:hover:not(:disabled) {
+  color: #fff8ee;
+  background: #38281f;
+  border-color: #e0b779;
+}
+
 .dark .yalda-campaign .y-hero {
   color: #f5eee4;
   background: #171412;
