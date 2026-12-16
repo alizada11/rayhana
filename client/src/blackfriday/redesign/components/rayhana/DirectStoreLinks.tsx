@@ -180,25 +180,27 @@ export default function DirectStoreLinks({
           </button>
         ))}
       </div>
-      <div
-        className="ds-location"
-        aria-busy={preference.loading}
-        aria-live="polite"
-      >
-        <Globe2 size={16} aria-hidden="true" />
-        <div>
-          {!(campaign === "yalda" && !automatic) && <p>{countryNote}</p>}
-          {automatic &&
-            selected?.id === "DE" &&
-            preference.suggestion?.regional && (
-              <p>
-                {detected &&
-                  `${formatLocationTemplate(location.from, detected)}. `}
-                {location.regional}
-              </p>
-            )}
+      {(campaign !== "yalda" || automatic) && (
+        <div
+          className="ds-location"
+          aria-busy={preference.loading}
+          aria-live="polite"
+        >
+          {campaign !== "yalda" && <Globe2 size={16} aria-hidden="true" />}
+          <div>
+            <p>{countryNote}</p>
+            {automatic &&
+              selected?.id === "DE" &&
+              preference.suggestion?.regional && (
+                <p>
+                  {detected &&
+                    `${formatLocationTemplate(location.from, detected)}. `}
+                  {location.regional}
+                </p>
+              )}
+          </div>
         </div>
-      </div>
+      )}
       {selected && renderDestination(selected.id, true)}
       <div className="ds-other-stores">
         <h3 className="font-serif">{c.amazon}</h3>
