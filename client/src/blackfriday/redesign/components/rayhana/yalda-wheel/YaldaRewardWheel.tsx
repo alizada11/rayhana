@@ -843,17 +843,6 @@ export default function YaldaRewardWheel({
           )}
           {spinning ? copy.spinning : wheel.spinsRemaining <= 0 || wheel.phase === "limitReached" ? copy.spinLimitReached : visibleResult ? copy.replay : copy.spin}
         </button>
-        {reducedMotion && !spinning && wheel.spinsRemaining > 0 && (wheel.phase === "ready" || wheel.phase === "complete") && (
-          <button
-            className="y-reward-action y-reward-no-motion"
-            type="button"
-            onClick={() => startSpin(false)}
-            disabled={copying || wheel.spinsRemaining <= 0 || spinning}
-            aria-describedby={motionNoteId}
-          >
-            {copy.withoutMotion}
-          </button>
-        )}
         <div
           className="y-reward-result"
           ref={resultRef}

@@ -309,6 +309,118 @@
   outline-color: #ff9ca5;
 }
 
+/* Yalda home hero: its warm light palette is separate from Black Friday's. */
+.dark .yalda-campaign .y-hero {
+  color: #f5eee4;
+  background: #171412;
+  border-bottom-color: #554334;
+}
+
+.dark .yalda-campaign .y-hero::before {
+  background: linear-gradient(
+    90deg,
+    transparent 24%,
+    #171412d9 62%,
+    #171412 96%
+  );
+}
+
+.dark .yalda-campaign.is-ltr .y-hero::before {
+  background: linear-gradient(
+    270deg,
+    transparent 24%,
+    #171412d9 62%,
+    #171412 96%
+  );
+}
+
+.dark .yalda-campaign .y-hero-kicker {
+  color: #f2b5c5;
+}
+
+.dark .yalda-campaign .y-hero-kicker svg {
+  color: #e0b779;
+}
+
+.dark .yalda-campaign .y-hero-title,
+.dark .yalda-campaign.is-rtl .y-hero-title {
+  color: #f7eee3;
+}
+
+.dark .yalda-campaign .y-hero-title em {
+  color: #e9b875;
+}
+
+.dark .yalda-campaign .y-hero-intro,
+.dark .yalda-campaign .y-wheel-section--hero .y-wheel-panel,
+.dark .yalda-campaign .y-wheel-section--hero
+  :is(.y-wheel-preview-note, .y-wheel-caption, .y-wheel-status),
+.dark .yalda-campaign .y-wheel-invite-hint {
+  color: #d3c4b4;
+}
+
+.dark .yalda-campaign .y-wheel-section--hero .y-wheel-badge,
+.dark .yalda-campaign .y-wheel-section--hero .y-wheel-steps li,
+.dark .yalda-campaign .y-wheel-section--hero .y-wheel-steps small,
+.dark .yalda-campaign .y-wheel-section--hero .y-wheel-step-number {
+  color: #e6d7c6;
+  border-color: #80694f;
+}
+
+.dark .yalda-campaign .y-wheel-section--hero .y-wheel-steps li {
+  background: #211b17a8;
+}
+
+.dark .yalda-campaign .y-wheel-section--hero
+  .y-wheel-steps li[data-state="current"],
+.dark .yalda-campaign .y-wheel-section--hero
+  .y-wheel-steps li[data-state="done"] {
+  color: #fff4e5;
+  background: #39291f;
+  border-color: #c19a60;
+}
+
+.dark .yalda-campaign .y-wheel-section--hero .y-wheel-hero-gift,
+.dark .yalda-campaign .y-wheel-section--hero .y-wheel-hero-secondary-actions .button.outline {
+  color: #f4e8d9;
+  background: #241d19;
+  border-color: #b28c57;
+}
+
+.dark .yalda-campaign .y-wheel-section--hero .y-wheel-hero-gift:hover:not(:disabled),
+.dark .yalda-campaign .y-wheel-section--hero .y-wheel-hero-secondary-actions .button.outline:hover:not(:disabled) {
+  color: #fff7ec;
+  background: #38281f;
+  border-color: #e0b779;
+}
+
+.dark .yalda-campaign .y-wheel-section--hero .y-wheel-invite-open {
+  color: #fff8ee;
+  background: #8f1538;
+  border-color: #bd506e;
+}
+
+.dark .yalda-campaign .y-wheel-section--hero .y-wheel-invite-open:hover:not(:disabled) {
+  color: #fff8ee;
+  background: #6e142d;
+  border-color: #e0b779;
+}
+
+.dark .yalda-campaign .y-wheel-section--hero .y-wheel-spin:hover:not(:disabled) {
+  color: #fff8ee;
+  background: #6e142d;
+  border-color: #a74461;
+}
+
+.dark .yalda-campaign .y-hero-products-link {
+  color: #a8d7c4;
+  text-decoration-color: #a8d7c480;
+}
+
+.dark .yalda-campaign .y-hero :is(a, button):focus-visible {
+  outline-color: #e0b779;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dark .black-friday-campaign {
     transition: none;
