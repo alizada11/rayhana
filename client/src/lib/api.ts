@@ -1019,7 +1019,7 @@ export type YaldaRewardSelection = {
   selectionId: string;
   requestId: string;
   selectedAt: string;
-  couponId: string;
+  couponId: string | null;
   code: string | null;
   rewardKind: YaldaRewardKind;
   marketplace: YaldaCouponMarketplace;

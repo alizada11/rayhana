@@ -169,14 +169,21 @@ export const yaldaRewardCoupons = pgTable(
   })
 );
 
+export const yaldaCouponDataMigrations = pgTable("yalda_coupon_data_migrations", {
+  migrationKey: text("migration_key").primaryKey(),
+  appliedAt: timestamp("applied_at", { withTimezone: true, mode: "date" })
+    .notNull()
+    .defaultNow(),
+});
+
 export const yaldaRewardSelections = pgTable(
   "yalda_reward_selections",
   {
     id: uuid("id").defaultRandom().primaryKey(),
     requestId: uuid("request_id").notNull(),
-    couponId: uuid("coupon_id")
-      .notNull()
-      .references(() => yaldaRewardCoupons.id, { onDelete: "restrict" }),
+    couponId: uuid("coupon_id").references(() => yaldaRewardCoupons.id, {
+      onDelete: "set null",
+    }),
     codeSnapshot: text("code_snapshot"),
     rewardKindSnapshot: text("reward_kind_snapshot").notNull(),
     marketSnapshot: text("market_snapshot").notNull(),

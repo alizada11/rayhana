@@ -4,6 +4,8 @@ CREATE TABLE IF NOT EXISTS "yalda_coupon_data_migrations" (
 );
 
 DO $$
+DECLARE
+  fk record;
 BEGIN
   IF EXISTS (
     SELECT 1 FROM "yalda_coupon_data_migrations"
@@ -12,8 +14,30 @@ BEGIN
     RETURN;
   END IF;
 
-  -- Coupon selections refer to coupon rows, so reset both tables together.
-  TRUNCATE TABLE "yalda_reward_selections", "yalda_reward_coupons" RESTART IDENTITY;
+  -- Keep the spin-result snapshots while removing links to the old coupon rows.
+  ALTER TABLE "yalda_reward_selections" ALTER COLUMN "coupon_id" DROP NOT NULL;
+  FOR fk IN
+    SELECT DISTINCT constraint_row.conname
+    FROM pg_constraint AS constraint_row
+    JOIN pg_attribute AS column_row
+      ON column_row.attrelid = constraint_row.conrelid
+     AND column_row.attnum = ANY (constraint_row.conkey)
+    WHERE constraint_row.contype = 'f'
+      AND constraint_row.conrelid = 'yalda_reward_selections'::regclass
+      AND constraint_row.confrelid = 'yalda_reward_coupons'::regclass
+      AND column_row.attname = 'coupon_id'
+  LOOP
+    EXECUTE format(
+      'ALTER TABLE "yalda_reward_selections" DROP CONSTRAINT %I',
+      fk.conname
+    );
+  END LOOP;
+  ALTER TABLE "yalda_reward_selections"
+    ADD CONSTRAINT "yalda_reward_selections_coupon_id_yalda_reward_coupons_id_fk"
+    FOREIGN KEY ("coupon_id") REFERENCES "yalda_reward_coupons"("id") ON DELETE SET NULL;
+
+  UPDATE "yalda_reward_selections" SET "coupon_id" = NULL;
+  DELETE FROM "yalda_reward_coupons";
 
   -- Seed the seller-issued Amazon codes with their part of the 200-point policy.
   -- The active pool totals 171 until Shopino24's pot code is added at weight 29.

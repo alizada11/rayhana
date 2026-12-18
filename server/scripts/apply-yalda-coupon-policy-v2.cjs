@@ -42,19 +42,13 @@ async function applyMigration() {
     const selectionCount = await client.query(
       "SELECT count(*)::int AS count FROM yalda_reward_selections"
     );
-    if (
-      selectionCount.rows[0].count > 0 &&
-      process.env.YALDA_ALLOW_SELECTION_HISTORY_RESET !== "YES"
-    ) {
-      throw new Error(
-        `Reset would also delete ${selectionCount.rows[0].count} saved Yalda spin results. Set YALDA_ALLOW_SELECTION_HISTORY_RESET=YES only if clearing those results is intended.`
-      );
-    }
 
     await client.query("BEGIN");
     await client.query(migration);
     await client.query("COMMIT");
-    console.log("Yalda coupon policy v2 was applied.");
+    console.log(
+      `Yalda coupon policy v2 was applied; ${selectionCount.rows[0].count} saved spin results were preserved.`
+    );
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;
