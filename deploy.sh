@@ -50,6 +50,8 @@ echo "Add Amazon and Shopino24 coupon marketplaces"
 pnpm --dir server db:migrate:yalda-coupon-marketplace
 echo "Reset Yalda coupons to the current weight policy"
 pnpm --dir server db:migrate:yalda-coupon-policy-v2
+echo "Reset Yalda coupons and restore the current Amazon and Shopino24 pool"
+pnpm --dir server db:migrate:yalda-coupon-pool-v3
 echo "Building project..."
 pnpm build
 
