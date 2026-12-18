@@ -5,6 +5,7 @@ import YaldaExperienceDialog from "./YaldaExperienceDialog";
 import YaldaEmailForm from "./YaldaEmailForm";
 import { yaldaEmailCopy, type YaldaEmailPreference } from "@/blackfriday/redesign/data/yalda-wheel/yaldaEmail";
 import type { Language } from "@/blackfriday/redesign/data/yalda-wheel/catalog";
+import type { YaldaAmazonMarket } from "@/lib/api";
 import { yaldaSocialCopy } from "@/blackfriday/redesign/data/yalda-wheel/yaldaSocial";
 import { emitYaldaJourney } from "@/blackfriday/redesign/data/yalda-wheel/yaldaJourney";
 import {
@@ -28,6 +29,7 @@ import {
 
 export type YaldaWheelProps = {
   language: Language;
+  market: YaldaAmazonMarket | "";
   placement?: "section" | "hero";
   launchLabel?: string;
   productsLabel?: string;
@@ -172,6 +174,7 @@ type PreparedInvitation = {
 
 export default function YaldaWheel({
   language,
+  market,
   placement = "section",
   launchLabel,
   productsLabel,
@@ -336,47 +339,26 @@ export default function YaldaWheel({
     setManualCopy(false);
     setStatus(text ? copy.prepared : copy.urlUnavailable);
   }
-  async function shareInvitation(method: "copy" | "native") {
+  async function copyInvitation() {
     if (!invitation || pending.current !== null) return;
     const nav = typeof navigator === "undefined" ? undefined : navigator;
-    if (method === "native" && typeof nav?.share !== "function") {
-      setStatus(copy.shareUnsupported);
-      setManualCopy(true);
-      return;
-    }
     const request = ++requestSequence.current;
     const currentRevision = revision.current;
     pending.current = request;
     setBusy(true);
     setStatus("");
     try {
-      if (method === "copy") {
-        if (!nav?.clipboard?.writeText)
-          throw new Error("clipboard unavailable");
-        await nav.clipboard.writeText(invitation);
-      } else {
-        await nav!.share({ text: invitation });
-      }
+      if (!nav?.clipboard?.writeText)
+        throw new Error("clipboard unavailable");
+      await nav.clipboard.writeText(invitation);
       if (mounted.current && currentRevision === revision.current) {
-        setStatus(method === "copy" ? copy.copied : copy.handedOff);
+        setStatus(copy.copied);
         setManualCopy(false);
       }
-    } catch (error) {
+    } catch {
       if (mounted.current && currentRevision === revision.current) {
-        const cancelled =
-          method === "native" &&
-          typeof error === "object" &&
-          error !== null &&
-          "name" in error &&
-          error.name === "AbortError";
-        setStatus(
-          cancelled
-            ? copy.cancelled
-            : method === "copy"
-              ? copy.copyFailed
-              : copy.shareFailed
-        );
-        setManualCopy(!cancelled);
+        setStatus(copy.copyFailed);
+        setManualCopy(true);
       }
     } finally {
       if (pending.current === request) {
@@ -588,18 +570,10 @@ export default function YaldaWheel({
                         <button
                           type="button"
                           className="y-wheel-action"
-                          onClick={() => shareInvitation("copy")}
+                          onClick={copyInvitation}
                           disabled={busy}
                         >
                           {copy.copy}
-                        </button>
-                        <button
-                          type="button"
-                          className="y-wheel-action"
-                          onClick={() => shareInvitation("native")}
-                          disabled={busy}
-                        >
-                          {copy.native}
                         </button>
                         <a
                           className="y-wheel-action"
@@ -779,8 +753,7 @@ export default function YaldaWheel({
                 <p className="y-wheel-invitation-text" dir="auto">{invitation}</p>
                 <p className="y-wheel-result-note" role="status" aria-live="polite">{status}</p>
                 <div className="y-wheel-share-actions">
-                  <button type="button" className="y-wheel-action" onClick={() => shareInvitation("copy")} disabled={busy}>{copy.copy}</button>
-                  <button type="button" className="y-wheel-action" onClick={() => shareInvitation("native")} disabled={busy}>{copy.native}</button>
+                  <button type="button" className="y-wheel-action" onClick={copyInvitation} disabled={busy}>{copy.copy}</button>
                   <a className="y-wheel-action" href={`https://wa.me/?text=${encodeURIComponent(invitation)}`} target="_blank" rel="noopener noreferrer" aria-disabled={busy || undefined} onClick={event => { if (busy || pending.current !== null) event.preventDefault(); }}>{copy.whatsapp}</a>
                 </div>
                 {manualCopy && (
@@ -839,6 +812,7 @@ export default function YaldaWheel({
           {rewardDelivery ? (
             <YaldaRewardWheel
               language={language}
+              market={market}
               focusResult
               fortune={selected || undefined}
               deliveryPreference={rewardDelivery}

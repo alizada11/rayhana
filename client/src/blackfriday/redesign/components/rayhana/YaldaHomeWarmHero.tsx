@@ -1,4 +1,5 @@
 import type { Language } from "@/blackfriday/redesign/data/catalog";
+import type { YaldaAmazonMarket } from "@/lib/api";
 import YaldaWheel from "@/blackfriday/redesign/components/rayhana/yalda-wheel/YaldaWheel";
 
 const copy: Record<
@@ -40,8 +41,10 @@ const copy: Record<
 
 export default function YaldaHomeWarmHero({
   language,
+  market,
 }: {
   language: Language;
+  market: YaldaAmazonMarket | "";
 }) {
   const t = copy[language];
 
@@ -92,6 +95,7 @@ export default function YaldaHomeWarmHero({
           <div className="y-hero-fortune-scene">
             <YaldaWheel
               language={language}
+              market={market}
               placement="hero"
               launchLabel={t.wheelAction}
               productsLabel={t.productsAction}

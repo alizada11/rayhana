@@ -172,10 +172,13 @@ export type YaldaWheelSegment = {
   label: Record<Language, string>;
   fill: string;
   ink: string;
+  /** Equal visual sectors keep very low-probability offers readable. */
   weight: number;
+  available: boolean | null;
+  limitReached: boolean;
 };
 
-const wheelOptionGroups: Omit<YaldaWheelSegment, "weight">[] = [
+const wheelOptionGroups: Omit<YaldaWheelSegment, "weight" | "available" | "limitReached">[] = [
   {
     id: "both-5",
     rewardKinds: ["both5"],
@@ -258,47 +261,55 @@ const wheelOptionGroups: Omit<YaldaWheelSegment, "weight">[] = [
   },
 ];
 
-const previewWeights: RewardCouponWeights = {
-  pot5: 120,
-  pot5Extra: 0,
-  pot10: 100,
-  mandoline10: 0,
-  single15: 40,
-  combo15: 40,
-  mandoline5: 60,
-};
-
 export function createYaldaWheelSegments(
   couponWeights: RewardCouponWeights,
-  includeKind?: RewardKind
+  {
+    includeKind,
+    configuredKinds,
+    maxedKinds = [],
+    availabilityKnown = false,
+  }: {
+    includeKind?: RewardKind;
+    configuredKinds?: RewardKind[];
+    maxedKinds?: RewardKind[];
+    availabilityKnown?: boolean;
+  } = {}
 ): YaldaWheelSegment[] {
-  const hasAvailableWeight = Object.values(couponWeights).some(
-    value => typeof value === "number" && value > 0
-  );
-  const weights = hasAvailableWeight ? couponWeights : previewWeights;
+  const configured = configuredKinds ? new Set(configuredKinds) : null;
+  const maxed = new Set(maxedKinds);
   return wheelOptionGroups
     .map(option => {
-      const weight = option.rewardKinds.reduce(
-        (total, kind) => total + Math.max(0, weights[kind] ?? 0),
+      const displayedKinds = option.rewardKinds.filter(kind =>
+        !configured || configured.size === 0 || configured.has(kind) || kind === includeKind
+      );
+      const outcomeWeight = option.rewardKinds.reduce(
+        (total, kind) => total + Math.max(0, couponWeights[kind] ?? 0),
         0
       );
-      const needsRestoredKind = includeKind
-        ? option.rewardKinds.includes(includeKind)
-        : false;
-      return { ...option, weight: weight || (needsRestoredKind ? 1 : 0) };
+      const maxedKindsInSegment = displayedKinds.filter(kind => maxed.has(kind));
+      const limitReached = displayedKinds.length > 0 && maxedKindsInSegment.length === displayedKinds.length;
+      return {
+        ...option,
+        weight: 1,
+        available: availabilityKnown ? outcomeWeight > 0 : null,
+        limitReached,
+      };
     })
-    .filter(option => option.weight > 0);
+    .filter(option => {
+      if (!configured || configured.size === 0) return true;
+      return option.rewardKinds.some(kind => configured.has(kind) || kind === includeKind);
+    });
 }
 
 export const yaldaRewardCopy = {
   fa: {
-    eyebrow: "گام دوم · کُد تخفیف آمازون",
-    title: "چرخ تخفیف یلدای ریحانه",
-    previewBadge: "کوپن آمازون",
-    warning: "از این کُد در بازار مشخص‌شده استفاده کنید؛ شرایط فروشگاه را بررسی کنید.",
+    eyebrow: "گام دوم · پیشنهاد فروشگاه",
+    title: "چرخ پیشنهادهای یلدای ریحانه",
+    previewBadge: "پیشنهاد یلدا",
+    warning: "کد تخفیف را در فروشگاه مشخص‌شده استفاده کنید؛ برای هدیه، دستور دریافت را دنبال کنید.",
     spin: "چرخ را بچرخان",
     used: "چانس شما استفاده شده",
-    spinning: "چرخ در حال انتخاب کُد تخفیف است…",
+    spinning: "چرخ در حال انتخاب پیشنهاد شماست…",
     replay: "چرخ را بچرخان",
     replaying: "چرخ در حال چرخش است…",
     motionNote: "با کلیک، چرخ می‌چرخد؛ پس از توقف، کارت زیر آن می‌آید.",
@@ -310,8 +321,10 @@ export const yaldaRewardCopy = {
     soundUnavailable: "صدا در این مرورگر فعال نشد؛ چرخ بدون صدا ادامه می‌یابد.",
     sampleResult: "کُد تخفیف",
     coupon: "کوپن تخفیف",
+    giftCardTitle: "هدیهٔ ماندولین",
     resultWarning: "شرایط و محصولات واجد شرایط را در همان فروشگاه بررسی کنید.",
-    availability: "اعتبار کُد طبق تاریخ درج‌شده در کارت است.",
+    giftResultWarning: "این نتیجه هدیه است. برای دریافت آن، دستورهای زیر را دنبال کنید.",
+    availability: "زمان‌ها بر اساس منطقهٔ زمانی فروشگاه درج‌شده نمایش داده می‌شوند.",
     codeLabel: "کُد تخفیف",
     copy: "کاپی کُد تخفیف",
     copied: "کُد تخفیف کاپی شد.",
@@ -321,13 +334,13 @@ export const yaldaRewardCopy = {
     downloaded: "تصویر PNG کُد تخفیف ذخیره شد.",
     downloadFailed: "ساخت یا ذخیرهٔ تصویر PNG در این مرورگر انجام نشد.",
     unavailable:
-      "چرخش امن در این مرورگر در دسترس نیست؛ هیچ نتیجه‌ای انتخاب نشد.",
+      "چرخش کامل نشد و هیچ نتیجه‌ای انتخاب نشد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
     restart: "شروع دوباره",
     restartNote:
       "چرخش تازه از این صفحه در دسترس نیست؛ همان نتیجه در همین مرورگر می‌ماند.",
     tabNotice:
       "محدودیت در همین مرورگر است، نه شناسایی شخص. در زبانهٔ دیگر هم همان نتیجه می‌آید؛ پاک‌کردن حافظه، مرورگر یا دستگاه دیگر می‌تواند این محدودیت را دور بزند.",
-    loading: "در حال بررسی نتیجه و کُدهای فعال…",
+    loading: "در حال بررسی پیشنهادهای فعال…",
     spinsRemaining: "شانس باقی‌ماندهٔ شما: {count}",
     spinsRemainingOne: "شما فقط یک شانس دارید",
     spinLimitReached: "شانس‌های موجودتان را استفاده کرده‌اید.",
@@ -342,25 +355,36 @@ export const yaldaRewardCopy = {
     giftQuota:
       "در هر بستهٔ نمایشی دقیقاً یک ماندولین است. سهمیهٔ واقعیِ یک هدیه در هر گروه ۱۵۰نفره به سامانهٔ سرور نیاز دارد؛ این صفحه آن را اجرا یا تضمین نمی‌کند.",
     pending:
-      "چرخ فقط کُدهای واقعی آمازون را که در پنل مدیریت فعال شده‌اند انتخاب می‌کند.",
-    wheelLabel: "چرخ انتخاب کُد تخفیف آمازون",
-    completed: "کُد شما",
+      "چرخ فقط کدهای تخفیف یا هدیه‌هایی را انتخاب می‌کند که در پنل مدیریت فعال شده‌اند.",
+    wheelLabel: "چرخ انتخاب پیشنهاد یلدای ریحانه",
+    completed: "نتیجهٔ شما",
     distributionReward: "نوع کوپن",
     distributionCount: "وزن انتخاب",
     photoAlt: "عکس ماندولین ریحانه",
     resultLabel: "پیشنهاد یلدایی",
-    marketLabel: "بازار",
-    validUntilLabel: "معتبر تا",
-    noActiveCoupons: "فعلاً کُد تخفیف فعالی نیست. بعداً دوباره سر بزنید.",
+    marketLabel: "قابل استفاده در",
+    validFromLabel: "اعتبار از",
+    validUntilLabel: "اعتبار تا",
+    validNowLabel: "بدون تاریخ آغاز",
+    noExpiryLabel: "بدون تاریخ پایان",
+    limitReachedLabel: "سهمیه تکمیل شده",
+    unavailableLabel: "در دسترس نیست",
+    giftClaimTitle: "دریافت هدیهٔ ماندولین",
+    giftClaimInstructions: "از این نتیجه اسکرین‌شات بگیرید و برای دریافت هدیهٔ ماندولین آن را از طریق واتساپ یا ایمیل برای ریحانه بفرستید. پیش از ارسال، اسکرین‌شات را خودتان پیوست کنید.",
+    giftWhatsApp: "ارسال اسکرین‌شات با واتساپ",
+    giftEmail: "ارسال اسکرین‌شات با ایمیل",
+    giftContactMessage: "سلام، من در چرخ یلدای ریحانه هدیهٔ ماندولین برده‌ام. اسکرین‌شات نتیجه را پیوست کرده‌ام.",
+    giftEmailSubject: "دریافت هدیهٔ ماندولین یلدا",
+    noActiveCoupons: "فعلاً پیشنهاد فعالی نیست. بعداً دوباره سر بزنید.",
   },
   en: {
-    eyebrow: "STEP TWO · AMAZON COUPON",
-    title: "The Rayhana Yalda discount wheel",
-    previewBadge: "Amazon coupon",
-    warning: "Use the code on the listed marketplace and check the store’s terms.",
+    eyebrow: "STEP TWO · MARKETPLACE OFFER",
+    title: "The Rayhana Yalda offer wheel",
+    previewBadge: "Yalda offer",
+    warning: "Use coupon codes on the listed marketplace. Follow the claim instructions for gifts.",
     spin: "Spin the wheel",
     used: "Your chance has been used",
-    spinning: "The wheel is selecting a coupon…",
+    spinning: "The wheel is choosing your offer…",
     replay: "Spin the wheel",
     replaying: "The wheel is spinning…",
     motionNote:
@@ -374,8 +398,10 @@ export const yaldaRewardCopy = {
       "Sound could not be enabled in this browser. The wheel continues silently.",
     sampleResult: "Discount code",
     coupon: "Discount coupon",
+    giftCardTitle: "Mandoline gift",
     resultWarning: "Check the store’s terms and eligible products before checkout.",
-    availability: "The coupon is valid through the date shown on this card.",
+    giftResultWarning: "This is a gift result. Follow the instructions below to claim it.",
+    availability: "Times are shown in the timezone of the marketplace on this card.",
     codeLabel: "Discount code",
     copy: "Copy discount code",
     copied: "Discount code copied.",
@@ -387,13 +413,13 @@ export const yaldaRewardCopy = {
     downloadFailed:
       "The PNG image could not be created or downloaded in this browser.",
     unavailable:
-      "Secure spinning is unavailable in this browser. No result was selected.",
+      "The spin could not be completed, so no result was selected. Please try again in a moment.",
     restart: "Start again",
     restartNote:
       "A new spin is not available from this page. This browser keeps the same result.",
     tabNotice:
       "This limit is browser-local, not identity verification. Other tabs show the same result. Clearing browser data or using another browser or device can bypass it.",
-    loading: "Checking this browser’s result and active coupons…",
+    loading: "Checking this browser’s result and active offers…",
     spinsRemaining: "Chances remaining: {count}",
     spinsRemainingOne: "You have one chance remaining.",
     spinLimitReached: "You have used all your available chances.",
@@ -405,25 +431,36 @@ export const yaldaRewardCopy = {
     distributionNotice: "Active codes are selected using their admin-set weights and limits.",
     outOf: "Coupon selection",
     giftQuota: "Only active coupons within their dates and usage limits can be selected.",
-    pending: "The wheel only selects real Amazon codes that are active in the admin panel.",
-    wheelLabel: "Amazon coupon selection wheel",
-    completed: "Your code",
+    pending: "The wheel selects active coupon codes and gift rewards configured in the admin panel.",
+    wheelLabel: "Rayhana Yalda offer wheel",
+    completed: "Your result",
     distributionReward: "Coupon type",
     distributionCount: "Selection weight",
     photoAlt: "Rayhana mandoline photograph",
     resultLabel: "Yalda offer",
-    marketLabel: "Marketplace",
-    validUntilLabel: "Valid until",
-    noActiveCoupons: "There are no active coupons yet. Please check back later.",
+    marketLabel: "Use at",
+    validFromLabel: "Valid from",
+    validUntilLabel: "Valid through",
+    validNowLabel: "No start date",
+    noExpiryLabel: "No expiry",
+    limitReachedLabel: "Limit reached",
+    unavailableLabel: "Unavailable",
+    giftClaimTitle: "Claim your mandoline gift",
+    giftClaimInstructions: "Take a screenshot of this result and send it to Rayhana by WhatsApp or email to claim your mandoline gift. Please attach the screenshot yourself before sending.",
+    giftWhatsApp: "Send screenshot on WhatsApp",
+    giftEmail: "Email screenshot to Rayhana",
+    giftContactMessage: "Hello, I won a Rayhana mandoline gift through the Yalda wheel. I have attached a screenshot of my result.",
+    giftEmailSubject: "Claiming my Yalda mandoline gift",
+    noActiveCoupons: "There are no active offers yet. Please check back later.",
   },
   ps: {
-    eyebrow: "دویم پړاو · د امازون کوپن",
-    title: "د ریحانې د یلدا د تخفیف څرخ",
-    previewBadge: "د امازون کوپن",
-    warning: "کوډ په ټاکلي بازار کې وکاروه او د پلورنځي شرطونه وګوره.",
+    eyebrow: "دویم پړاو · د پلورنځي وړاندیز",
+    title: "د ریحانې د یلدا د وړاندیزونو څرخ",
+    previewBadge: "د یلدا وړاندیز",
+    warning: "د تخفیف کوډ په ټاکلي پلورنځي کې وکاروه؛ د ډالۍ لپاره د ترلاسه کولو لارښوونې تعقیب کړه.",
     spin: "څرخ وڅرخوه",
     used: "ستا چانس کارول شوی",
-    spinning: "څرخ کوپن ټاکي…",
+    spinning: "څرخ ستا وړاندیز ټاکي…",
     replay: "څرخ وڅرخوه",
     replaying: "څرخ څرخي…",
     motionNote:
@@ -436,8 +473,10 @@ export const yaldaRewardCopy = {
     soundUnavailable: "په دې براوزر کې غږ چالان نه شو؛ څرخ بې غږه دوام کوي.",
     sampleResult: "د تخفیف کوډ",
     coupon: "د تخفیف کوپن",
+    giftCardTitle: "د ماندولین ډالۍ",
     resultWarning: "د پېرلو مخکې د پلورنځي شرطونه او وړ محصولات وګوره.",
-    availability: "کوپن تر هغې نېټې اعتبار لري چې پر کارت ښودل شوې ده.",
+    giftResultWarning: "دا د ډالۍ پایله ده. د ترلاسه کولو لپاره لاندې لارښوونې تعقیب کړه.",
+    availability: "وختونه د همدې پلورنځي د وخت‌سیمې له مخې ښودل کېږي.",
     codeLabel: "د تخفیف کوډ",
     copy: "د تخفیف کوډ کاپي کړه",
     copied: "د تخفیف کوډ کاپي شو.",
@@ -447,12 +486,12 @@ export const yaldaRewardCopy = {
     download: "د کوپن کارت PNG انځور خوندي کړه",
     downloaded: "د کوپن کارت PNG انځور ښکته شو.",
     downloadFailed: "په دې براوزر کې د PNG انځور جوړ یا خوندي نه شو.",
-    unavailable: "په دې براوزر کې خوندي څرخول نشته؛ هېڅ پایله نه ده ټاکل شوې.",
+    unavailable: "څرخ بشپړ نه شو او پایله ونه ټاکل شوه. لږه شېبه وروسته بیا هڅه وکړئ.",
     restart: "له سره پیل کړه",
     restartNote: "له دې پاڼې بیا څرخول نشته؛ همدا براوزر هماغه پایله ساتي.",
     tabNotice:
       "دا محدودیت یوازې په همدې براوزر کې دی، د هویت تایید نه دی. بل ټب هماغه پایله ښيي؛ د زېرمتون پاکول یا بل براوزر او وسیله یې تېرولای شي.",
-    loading: "د همدې براوزر پایله او فعال کوډونه کتل کېږي…",
+    loading: "د همدې براوزر پایله او فعال وړاندیزونه کتل کېږي…",
     spinsRemaining: "پاتې چانسونه: {count}",
     spinsRemainingOne: "تاسو یوازې یو چانس لرئ.",
     spinLimitReached: "تاسو خپل ټول شته چانسونه کارولي دي.",
@@ -464,16 +503,27 @@ export const yaldaRewardCopy = {
     distributionNotice: "فعال کوډونه د ادارې له خوا د ټاکل شوي وزن او محدودیت له مخې ټاکل کېږي.",
     outOf: "د کوپن ټاکنه",
     giftQuota: "یوازې فعال کوپنونه چې نېټه او د کارونې حد یې پوره وي ټاکل کېږي.",
-    pending: "څرخ یوازې هغه د امازون کوډونه ټاکي چې د ادارې په پینل کې فعال وي.",
-    wheelLabel: "د یلدا د تخفیف څرخ",
-    completed: "ستا کوډ",
+    pending: "څرخ یوازې هغه کوپنونه او د ډالۍ پایلې ټاکي چې د ادارې په پینل کې فعالې وي.",
+    wheelLabel: "د ریحانې د یلدا د وړاندیزونو څرخ",
+    completed: "ستا پایله",
     distributionReward: "د کوپن ډول",
     distributionCount: "د ټاکنې وزن",
     photoAlt: "د ریحانې محصول",
     resultLabel: "د یلدا وړاندیز",
-    marketLabel: "بازار",
+    marketLabel: "د کارولو ځای",
+    validFromLabel: "اعتبار له",
     validUntilLabel: "اعتبار تر",
-    noActiveCoupons: "تر اوسه فعال کوپن نشته. وروسته بیا وګوره.",
+    validNowLabel: "د پیل نېټه نه لري",
+    noExpiryLabel: "د پای نېټه نه لري",
+    limitReachedLabel: "سهمیه پوره شوې",
+    unavailableLabel: "شته نه دی",
+    giftClaimTitle: "د ماندولین ډالۍ ترلاسه کول",
+    giftClaimInstructions: "د دې پایلې سکرین‌شاټ واخلئ او د ماندولین ډالۍ ترلاسه کولو لپاره یې د واټس‌اپ یا برېښنالیک له لارې ریحانې ته ولېږئ. تر لېږلو مخکې سکرین‌شاټ پخپله ورسره ضمیمه کړئ.",
+    giftWhatsApp: "سکرین‌شاټ په واټس‌اپ ولېږئ",
+    giftEmail: "سکرین‌شاټ ریحانې ته برېښنالیک کړئ",
+    giftContactMessage: "سلام، ما د ریحانې د یلدا په څرخ کې د ماندولین ډالۍ ګټلې ده. د پایلې سکرین‌شاټ مې ضمیمه کړی دی.",
+    giftEmailSubject: "د یلدا د ماندولین ډالۍ غوښتنه",
+    noActiveCoupons: "تر اوسه فعال وړاندیز نشته. وروسته بیا وګوره.",
   },
 } satisfies Record<Language, Record<string, string>>;
 
@@ -576,6 +626,7 @@ export type YaldaRewardCard = {
   scope: string;
   code?: string;
   market?: string;
+  validFrom?: string | null;
   validUntil?: string | null;
 };
 export function getYaldaRewardCard(
@@ -587,7 +638,7 @@ export function getYaldaRewardCard(
   return {
     language,
     kind,
-    title: copy.coupon,
+    title: kind === "mandolineGift" ? copy.giftCardTitle : copy.coupon,
     amount:
       reward.percent === 0
         ? language === "en"
@@ -651,7 +702,8 @@ ${multiline(card.scope, 335, 25, 48)}
 ${code ? `<text x="450" y="417" text-anchor="middle" direction="ltr" font-family="monospace" font-size="25" fill="#5B1028">${escapeRewardXml(code)}</text>` : ""}
 ${multiline(card.market || "", 493, 24, 47)}
 ${multiline(copy.resultWarning, 579, 23, 50)}
-${card.validUntil ? text(`${copy.validUntilLabel}: ${card.validUntil}`, 680, 20) : ""}
+${card.validFrom ? text(`${copy.validFromLabel}: ${card.validFrom}`, 644, 17) : ""}
+${card.validUntil ? text(`${copy.validUntilLabel}: ${card.validUntil}`, 690, 17) : ""}
 </g>
 </svg>`;
 }

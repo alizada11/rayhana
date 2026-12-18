@@ -40,9 +40,16 @@ echo "Installing server dependencies..."
 pnpm --dir server install --frozen-lockfile
 
 echo "Migrate new tables"
+echo "Prepare Yalda gift and validity data"
+pnpm --dir server db:migrate:yalda-timezone-gift
 pnpm db:push
+pnpm --dir server db:migrate:yalda-timezone-gift
 echo "Update Yalda coupon offer constraints"
 pnpm --dir server db:migrate:yalda-offer-types
+echo "Add Amazon and Shopino24 coupon marketplaces"
+pnpm --dir server db:migrate:yalda-coupon-marketplace
+echo "Reset Yalda coupons to the current weight policy"
+pnpm --dir server db:migrate:yalda-coupon-policy-v2
 echo "Building project..."
 pnpm build
 

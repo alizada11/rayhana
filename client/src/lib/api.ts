@@ -981,6 +981,7 @@ export type YaldaWheelEmailResult = {
   selectionId: string | null;
   couponCode: string | null;
   market: string | null;
+  marketplace: YaldaCouponMarketplace | null;
   language: "en" | "fa" | "ps";
   marketingConsent: boolean;
   deliveryStatus: "pending" | "sent" | "failed";
@@ -1001,15 +1002,31 @@ export type YaldaRewardKind =
   | "mandolineGift"
   | "pot5Extra";
 
+export type YaldaAmazonMarket =
+  | "US"
+  | "CA"
+  | "AU"
+  | "DE"
+  | "UK"
+  | "BE"
+  | "NL"
+  | "IT"
+  | "SE";
+
+export type YaldaCouponMarketplace = "AMAZON" | "SHOPINO24";
+
 export type YaldaRewardSelection = {
   selectionId: string;
   requestId: string;
   selectedAt: string;
   couponId: string;
-  code: string;
+  code: string | null;
   rewardKind: YaldaRewardKind;
-  market: "US" | "CA" | "AU" | "DE" | "UK";
+  marketplace: YaldaCouponMarketplace;
+  /** Amazon country timezone context; the shopper never needs to choose this to spin. */
+  market: YaldaAmazonMarket;
   percentOff: number;
+  validFrom: string | null;
   validUntil: string | null;
 };
 
@@ -1037,9 +1054,9 @@ export class YaldaIpSpinLimitError extends Error {
 
 export type YaldaRewardCoupon = {
   id: string;
-  code: string;
+  code: string | null;
   rewardKind: YaldaRewardKind;
-  market: "US" | "CA" | "AU" | "DE" | "UK";
+  marketplace: YaldaCouponMarketplace;
   percentOff: number;
   selectionWeight: number;
   maxSelections: number | null;
@@ -1060,8 +1077,9 @@ export class NoActiveYaldaCouponsError extends Error {
 }
 
 export type YaldaRewardCouponInput = {
-  code: string;
+  code: string | null;
   rewardKind: YaldaRewardKind;
+  marketplace: YaldaCouponMarketplace;
   percentOff: number;
   selectionWeight: number;
   maxSelections: number | null;
@@ -1070,17 +1088,22 @@ export type YaldaRewardCouponInput = {
   validUntil: string | null;
 };
 
-export const getYaldaCouponAvailability = async () => {
-  const { data } = await api.get("/yalda-wheel-email/availability");
+export const getYaldaCouponAvailability = async (market: YaldaAmazonMarket = "US") => {
+  const { data } = await api.get("/yalda-wheel-email/availability", {
+    params: { market },
+  });
   return data as {
     available: boolean;
-    weights: Partial<Record<YaldaRewardKind, number>>;
+    configuredKinds: YaldaRewardKind[];
   } & YaldaWheelSpinStatus;
 };
 
-export const requestYaldaRewardSelection = async (requestId: string) => {
+export const requestYaldaRewardSelection = async (
+  requestId: string,
+  market: YaldaAmazonMarket
+) => {
   try {
-    const { data } = await api.post("/yalda-wheel-email/spin", { requestId });
+    const { data } = await api.post("/yalda-wheel-email/spin", { requestId, market });
     return data as YaldaWheelSpinResponse;
   } catch (error) {
     const response = (error as {

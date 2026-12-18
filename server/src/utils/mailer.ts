@@ -84,27 +84,18 @@ const yaldaCouponScope: Record<string, Record<"en" | "fa" | "ps", string>> = {
   },
 };
 
-const yaldaMarket: Record<"en" | "fa" | "ps", Record<string, string>> = {
+const yaldaMarketplace: Record<"en" | "fa" | "ps", Record<string, string>> = {
   en: {
-    US: "Amazon United States",
-    CA: "Amazon Canada",
-    AU: "Amazon Australia",
-    DE: "Amazon Germany",
-    UK: "Amazon United Kingdom",
+    AMAZON: "Amazon",
+    SHOPINO24: "Shopino24",
   },
   fa: {
-    US: "آمازون آمریکا",
-    CA: "آمازون کانادا",
-    AU: "آمازون استرالیا",
-    DE: "آمازون آلمان",
-    UK: "آمازون بریتانیا",
+    AMAZON: "آمازون",
+    SHOPINO24: "Shopino24",
   },
   ps: {
-    US: "د امریکا امازون",
-    CA: "د کاناډا امازون",
-    AU: "د استرالیا امازون",
-    DE: "د جرمني امازون",
-    UK: "د بریتانیا امازون",
+    AMAZON: "امازون",
+    SHOPINO24: "Shopino24",
   },
 };
 
@@ -128,39 +119,56 @@ export const sendYaldaWheelResultEmail = async ({
   to,
   code,
   rewardKind,
-  market,
+  marketplace,
   percentOff,
   language,
 }: {
   to: string;
-  code: string;
+  code: string | null;
   rewardKind: string;
-  market: string;
+  marketplace: string;
   percentOff: number;
   language: "en" | "fa" | "ps";
 }) => {
+  const isGift = rewardKind === "mandolineGift";
   const scope = yaldaCouponScope[rewardKind]?.[language];
-  const marketName = yaldaMarket[language][market];
+  const marketName = yaldaMarketplace[language][marketplace];
   if (!scope || !marketName) throw new Error("Unsupported Yalda coupon details");
+  if (!isGift && !code) throw new Error("A coupon code is required for this reward");
   if (!isCampaignEmailConfigured())
     throw new Error("Campaign email is not configured");
   const rtl = language !== "en";
-  const title =
-    language === "fa"
+  const title = isGift
+    ? language === "fa"
+      ? "هدیهٔ ماندولین یلدای ریحانه"
+      : language === "ps"
+        ? "د ریحانې د یلدا د ماندولین ډالۍ"
+        : "Your Rayhana Yalda mandoline gift"
+    : language === "fa"
       ? "کوپن تخفیف یلدای ریحانه"
       : language === "ps"
         ? "د ریحانې د یلدا تخفیف کوپن"
         : "Your Rayhana Yalda coupon";
+  const giftInstructions =
+    language === "fa"
+      ? "برای دریافت هدیه، از نتیجهٔ چرخ یلدا اسکرین‌شات بگیرید و آن را از طریق واتساپ یا ایمیل برای ریحانه بفرستید. اسکرین‌شات را خودتان پیش از ارسال پیوست کنید."
+      : language === "ps"
+        ? "د ډالۍ د ترلاسه کولو لپاره د یلدا د څرخ له پایلې سکرین‌شاټ واخلئ او د واټس‌اپ یا برېښنالیک له لارې یې ریحانې ته ولېږئ. تر لېږلو مخکې سکرین‌شاټ پخپله ورسره ضمیمه کړئ."
+        : "To claim your gift, take a screenshot of your Yalda wheel result and send it to Rayhana on WhatsApp or by email. Please attach the screenshot yourself before sending.";
+  const whatsappUrl = "https://wa.me/8618480366600";
+  const supportEmail = "info@rayhana.com";
+  const whatsappLabel =
+    language === "fa" ? "ارسال پیام در واتساپ" : language === "ps" ? "په واټس‌اپ پیغام ولېږئ" : "Message Rayhana on WhatsApp";
   const conditions =
     language === "fa"
-      ? "این کُد را در بازار آمازون درج‌شده استفاده کنید. شرایط و واجدبودن محصول را در همان فروشگاه بررسی کنید."
+      ? "این کُد را در فروشگاه درج‌شده استفاده کنید. شرایط و واجدبودن محصول را در همان فروشگاه بررسی کنید."
       : language === "ps"
-        ? "دا کوډ په ټاکلي امازون بازار کې وکاروئ. د محصول شرایط او وړتیا په هماغه پلورنځي کې وګورئ."
-        : "Use this code on the listed Amazon marketplace. Check product eligibility and terms on that store.";
+        ? "دا کوډ په ټاکلي پلورنځي کې وکاروئ. د محصول شرایط او وړتیا په هماغه پلورنځي کې وګورئ."
+        : "Use this code on the listed marketplace. Check product eligibility and terms at that store.";
   const resultLabel =
     language === "fa" ? "پیشنهاد شما" : language === "ps" ? "ستا وړاندیز" : "Your offer";
   const marketLabel =
-    language === "fa" ? "فروشگاه" : language === "ps" ? "پلورنځی" : "Store";
+    language === "fa" ? "قابل استفاده در" : language === "ps" ? "د کارولو ځای" : "Use at";
   const couponLabel =
     language === "fa" ? "کُد تخفیف" : language === "ps" ? "د تخفیف کوډ" : "Coupon code";
   const storePrompt =
@@ -179,8 +187,29 @@ export const sendYaldaWheelResultEmail = async ({
   const storeUrl = new URL(`/${language}/yalda`, frontendBase);
   storeUrl.hash = "yalda-stores";
   const discount = percentOff > 0 ? `${percentOff}%` : "";
-  const plainText = `${title}\n${resultLabel}: ${scope}${discount ? `\n${discount}` : ""}\n${marketLabel}: ${marketName}\n${couponLabel}: ${code}\n\n${conditions}\n\n${storePrompt}\n${storeUrl.toString()}`;
+  const plainText = isGift
+    ? `${title}\n${resultLabel}: ${scope}\n${marketLabel}: ${marketName}\n\n${giftInstructions}\nWhatsApp: ${whatsappUrl}\nEmail: ${supportEmail}`
+    : `${title}\n${resultLabel}: ${scope}${discount ? `\n${discount}` : ""}\n${marketLabel}: ${marketName}\n${couponLabel}: ${code}\n\n${conditions}\n\n${storePrompt}\n${storeUrl.toString()}`;
   const align = rtl ? "right" : "left";
+  const contentHtml = isGift
+    ? `<p style="margin:18px 0 24px;padding:14px 16px;border-inline-start:3px solid #c9a45c;background:#fbf6ed;text-align:${align};font-size:14px;line-height:1.8;color:#725d53">${emailEscape(giftInstructions)}</p>
+       <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center"><tr><td bgcolor="#8f1538" style="border-radius:999px;text-align:center">
+         <a href="${emailEscape(whatsappUrl)}" style="display:inline-block;padding:14px 26px;border:1px solid #8f1538;border-radius:999px;color:#fff8ee;text-decoration:none;font-size:15px;font-weight:bold">${emailEscape(whatsappLabel)}</a>
+       </td></tr></table>
+       <p style="margin:18px 0 0;text-align:${align};font-size:14px;line-height:1.8;color:#49352d"><a href="mailto:${emailEscape(supportEmail)}" style="color:#8f1538">${emailEscape(supportEmail)}</a></p>`
+    : `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#f7efe3" style="border:1px solid #e7d3b8;border-radius:14px">
+         <tr><td style="padding:20px;text-align:${align}">
+           <div style="font-size:12px;line-height:1.5;color:#725d53">${emailEscape(resultLabel)} · ${emailEscape(marketName)}</div>
+           ${discount ? `<div dir="ltr" style="margin-top:7px;font-size:20px;font-weight:bold;color:#8f1538">${emailEscape(discount)}</div>` : ""}
+           <div style="margin-top:18px;font-size:12px;color:#725d53">${emailEscape(couponLabel)}</div>
+           <div dir="ltr" style="margin-top:8px;padding:15px 12px;border:1px dashed #b88d55;border-radius:9px;background:#fffaf3;text-align:center;font-family:Consolas,'Courier New',monospace;font-size:24px;line-height:1.35;letter-spacing:1.5px;font-weight:bold;color:#351c18;overflow-wrap:anywhere">${emailEscape(code!)}</div>
+         </td></tr>
+       </table>
+       <p style="margin:18px 0 24px;padding:14px 16px;border-inline-start:3px solid #c9a45c;background:#fbf6ed;text-align:${align};font-size:13px;line-height:1.8;color:#725d53">${emailEscape(conditions)}</p>
+       <p style="margin:0 0 16px;text-align:${align};font-size:14px;line-height:1.8;color:#49352d">${emailEscape(storePrompt)}</p>
+       <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center"><tr><td bgcolor="#8f1538" style="border-radius:999px;text-align:center">
+         <a href="${emailEscape(storeUrl.toString())}" style="display:inline-block;padding:14px 26px;border:1px solid #8f1538;border-radius:999px;color:#fff8ee;text-decoration:none;font-size:15px;font-weight:bold">${emailEscape(storeLinkLabel)} &larr;</a>
+       </td></tr></table>`;
   const html = `<!doctype html>
 <html lang="${language}" dir="${rtl ? "rtl" : "ltr"}">
   <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
@@ -196,20 +225,8 @@ export const sendYaldaWheelResultEmail = async ({
           <tr><td bgcolor="#fffaf3" style="padding:30px 28px 32px;border:1px solid #e8d8c6;border-top:0;border-radius:0 0 18px 18px">
             <h1 style="margin:0 0 10px;text-align:${align};font-size:24px;line-height:1.45;color:#351c18">${emailEscape(title)}</h1>
             <p style="margin:0 0 22px;text-align:${align};font-size:15px;line-height:1.8;color:#725d53">${emailEscape(scope)}</p>
-            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#f7efe3" style="border:1px solid #e7d3b8;border-radius:14px">
-              <tr><td style="padding:20px;text-align:${align}">
-                <div style="font-size:12px;line-height:1.5;color:#725d53">${emailEscape(resultLabel)} · ${emailEscape(marketName)}</div>
-                ${discount ? `<div dir="ltr" style="margin-top:7px;font-size:20px;font-weight:bold;color:#8f1538">${emailEscape(discount)}</div>` : ""}
-                <div style="margin-top:18px;font-size:12px;color:#725d53">${emailEscape(couponLabel)}</div>
-                <div dir="ltr" style="margin-top:8px;padding:15px 12px;border:1px dashed #b88d55;border-radius:9px;background:#fffaf3;text-align:center;font-family:Consolas,'Courier New',monospace;font-size:24px;line-height:1.35;letter-spacing:1.5px;font-weight:bold;color:#351c18;overflow-wrap:anywhere">${emailEscape(code)}</div>
-              </td></tr>
-            </table>
-            <p style="margin:18px 0 24px;padding:14px 16px;border-inline-start:3px solid #c9a45c;background:#fbf6ed;text-align:${align};font-size:13px;line-height:1.8;color:#725d53">${emailEscape(conditions)}</p>
-            <p style="margin:0 0 16px;text-align:${align};font-size:14px;line-height:1.8;color:#49352d">${emailEscape(storePrompt)}</p>
-            <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center"><tr><td bgcolor="#8f1538" style="border-radius:999px;text-align:center">
-              <a href="${emailEscape(storeUrl.toString())}" style="display:inline-block;padding:14px 26px;border:1px solid #8f1538;border-radius:999px;color:#fff8ee;text-decoration:none;font-size:15px;font-weight:bold">${emailEscape(storeLinkLabel)} &larr;</a>
-            </td></tr></table>
-            <p style="margin:25px 0 0;text-align:center;font-size:12px;line-height:1.7;color:#907d70">${emailEscape(storeUrl.toString())}</p>
+            ${contentHtml}
+            ${isGift ? "" : `<p style="margin:25px 0 0;text-align:center;font-size:12px;line-height:1.7;color:#907d70">${emailEscape(storeUrl.toString())}</p>`}
           </td></tr>
           <tr><td style="padding:18px 10px;text-align:center;font-size:12px;letter-spacing:1px;color:#8e786c">RAYHANA · MADE FOR MOMENTS TOGETHER</td></tr>
         </table>

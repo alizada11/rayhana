@@ -15,6 +15,18 @@ const rewardPercent: Record<string, number> = {
   mandolineGift: 0,
   pot5Extra: 5,
 };
+const amazonMarketSchema = z.enum([
+  "US",
+  "CA",
+  "AU",
+  "DE",
+  "UK",
+  "BE",
+  "NL",
+  "IT",
+  "SE",
+]);
+const couponMarketplaceSchema = z.enum(["AMAZON", "SHOPINO24"]);
 
 const couponSchema = z
   .object({
@@ -23,7 +35,9 @@ const couponSchema = z
       .trim()
       .min(4)
       .max(128)
-      .regex(/^[A-Za-z0-9._-]+$/),
+      .regex(/^[A-Za-z0-9._-]+$/)
+      .nullable(),
+    marketplace: couponMarketplaceSchema,
     rewardKind: z.enum([
       "both5",
       "both10",
@@ -38,7 +52,7 @@ const couponSchema = z
       "pot5Extra",
     ]),
     percentOff: z.number().int().min(0).max(15),
-    selectionWeight: z.number().int().min(1).max(100000),
+    selectionWeight: z.number().int().min(0).max(100000),
     maxSelections: z.number().int().positive().nullable(),
     active: z.boolean(),
     validFrom: z.string().nullable(),
@@ -50,6 +64,13 @@ const couponSchema = z
         code: z.ZodIssueCode.custom,
         path: ["percentOff"],
         message: "Discount percent must match the selected reward type",
+      });
+    }
+    if ((value.rewardKind === "mandolineGift") !== (value.code === null)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["code"],
+        message: "Gift rewards must not have a code; other rewards require one",
       });
     }
     for (const field of ["validFrom", "validUntil"] as const) {
@@ -77,14 +98,22 @@ const couponSchema = z
 const toDate = (value: string | null) => (value ? new Date(value) : null);
 
 export const availability = async (req: Request, res: Response) => {
+  const market = amazonMarketSchema.safeParse(req.query.market ?? "US");
+  if (!market.success)
+    return res.status(400).json({ error: "Invalid Amazon timezone market" });
   try {
     const ipAddress = req.ip || req.socket.remoteAddress;
     if (!ipAddress) return res.status(400).json({ error: "Client IP is unavailable" });
     const [coupons, spins] = await Promise.all([
-      queries.getActiveYaldaRewardCouponWeights(),
+      queries.getActiveYaldaRewardCouponWeights(market.data),
       queries.getYaldaWheelIpSpinStatus(ipAddress),
     ]);
-    res.json({ ...coupons, ...spins });
+    // Keep per-reward selection weights and exhausted-inventory details server-side.
+    res.json({
+      available: coupons.available,
+      configuredKinds: coupons.configuredKinds,
+      ...spins,
+    });
   } catch (error) {
     console.error("Could not check Yalda coupon availability", error);
     res.status(500).json({ error: "Could not check coupon availability" });
@@ -92,7 +121,10 @@ export const availability = async (req: Request, res: Response) => {
 };
 
 export const spin = async (req: Request, res: Response) => {
-  const parsed = z.object({ requestId: z.string().uuid() }).safeParse(req.body);
+  const parsed = z.object({
+    requestId: z.string().uuid(),
+    market: amazonMarketSchema.default("US"),
+  }).safeParse(req.body);
   if (!parsed.success)
     return res.status(400).json({ error: "Invalid wheel request" });
   try {
@@ -100,7 +132,8 @@ export const spin = async (req: Request, res: Response) => {
     if (!ipAddress) return res.status(400).json({ error: "Client IP is unavailable" });
     const result = await queries.selectYaldaRewardCoupon(
       parsed.data.requestId,
-      ipAddress
+      ipAddress,
+      parsed.data.market
     );
     if (!result) {
       return res.status(409).json({
@@ -162,8 +195,8 @@ export const createCoupon = async (req: Request, res: Response) => {
     const { validFrom, validUntil, ...data } = parsed.data;
     const record = await queries.createYaldaRewardCoupon({
       ...data,
-      market: "US",
-      code: data.code.toUpperCase(),
+      market: "GLOBAL",
+      code: data.code?.toUpperCase() ?? null,
       sample: false,
       selectionCount: 0,
       validFrom: toDate(validFrom),
@@ -175,9 +208,9 @@ export const createCoupon = async (req: Request, res: Response) => {
     const databaseError = error as { code?: unknown; constraint?: unknown };
     if (
       databaseError.code === "23505" &&
-      databaseError.constraint === "yalda_reward_coupons_market_code_unique"
+      databaseError.constraint === "yalda_reward_coupons_market_kind_code_unique"
     ) {
-      return res.status(409).json({ error: "Coupon code already exists" });
+      return res.status(409).json({ error: "Coupon code already exists for this marketplace and offer" });
     }
     return res.status(500).json({ error: "Could not create coupon" });
   }
@@ -196,15 +229,22 @@ export const updateCoupon = async (req: Request, res: Response) => {
     const { validFrom, validUntil, ...data } = value;
     const record = await queries.updateYaldaRewardCoupon(existing.id, {
       ...data,
-      market: existing.market,
-      code: data.code.toUpperCase(),
-      sample: existing.sample && data.code.toUpperCase() === existing.code,
+      market: "GLOBAL",
+      code: data.code?.toUpperCase() ?? null,
+      sample: existing.sample && data.code?.toUpperCase() === existing.code,
       validFrom: toDate(validFrom),
       validUntil: toDate(validUntil),
     });
     return res.json(record);
   } catch (error) {
     console.error("Could not update Yalda reward coupon", error);
+    const databaseError = error as { code?: unknown; constraint?: unknown };
+    if (
+      databaseError.code === "23505" &&
+      databaseError.constraint === "yalda_reward_coupons_market_kind_code_unique"
+    ) {
+      return res.status(409).json({ error: "Coupon code already exists for this marketplace and offer" });
+    }
     return res.status(409).json({ error: "Could not save coupon changes" });
   }
 };

@@ -327,6 +327,24 @@
     radial-gradient(circle at 100% 50%, #5b1028 6px, transparent 6.5px);
   pointer-events: none;
 }
+.yalda-campaign .y-reward-gift-claim {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid #c9a45c80;
+  border-radius: 12px;
+  background: #fff8ee0d;
+  color: #fff8ee;
+}
+.yalda-campaign .y-reward-gift-claim h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+.yalda-campaign .y-reward-gift-claim > p {
+  margin: 7px 0 0;
+  font-size: 12px;
+  line-height: 1.9;
+}
 .yalda-campaign .y-reward-nonredeemable {
   margin: 0;
   color: #5b1028;

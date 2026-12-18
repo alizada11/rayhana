@@ -18,7 +18,6 @@ export const yaldaSocialCopy = {
     creating: "کارت‌پستال یلدا آماده می‌شود…",
     preview: "کارت‌پستال یلدای تو، با بیت فال حافظ و نشان ریحانه",
     save: "ذخیرهٔ کارت PNG",
-    share: "باز کردن ابزار اشتراک کارت",
     other: "گزینه‌های دیگر",
     telegram: "باز کردن دعوت در تلگرام",
     products: "آشنایی با محصولات ریحانه",
@@ -34,13 +33,6 @@ export const yaldaSocialCopy = {
     ready: "کارت آماده است؛ هنوز نشر یا برای کسی فرستاده نشده است.",
     copied: "پیوند کاپی شد؛ هنوز برای کسی فرستاده نشده است.",
     copyFailed: "کاپی خودکار انجام نشد؛ پیوند را دستی کاپی کن.",
-    unsupported:
-      "اشتراک فایل در این دستگاه در دسترس نیست؛ کارت را ذخیره کن و خودت به استوری اضافه کن، یا پیوند را کاپی کن.",
-    cancelled:
-      "اشتراک لغو شد؛ کارت را ذخیره کن یا پیوند را دستی کاپی کن. چیزی نشرشده تأیید نشده است.",
-    failed: "ابزار اشتراک باز نشد؛ کارت را ذخیره کن یا پیوند را دستی کاپی کن.",
-    handedOff:
-      "کارت به ابزار اشتراک سپرده شد؛ نشر استوری یا رسیدن پیام تأیید نشده است.",
   },
   en: {
     title: "Share a warm Yalda with a friend",
@@ -56,7 +48,6 @@ export const yaldaSocialCopy = {
     creating: "Preparing your Yalda postcard…",
     preview: "Your Yalda postcard with your Hafez verse and the Rayhana logo",
     save: "Save PNG card",
-    share: "Open card sharing tool",
     other: "Other options",
     telegram: "Open invitation in Telegram",
     products: "Explore Rayhana products",
@@ -73,14 +64,6 @@ export const yaldaSocialCopy = {
     ready: "Your card is ready. Nothing has been posted or sent to anyone.",
     copied: "Link copied. Nothing has been sent to anyone yet.",
     copyFailed: "Automatic copying did not work. Copy the link manually.",
-    unsupported:
-      "File sharing is unavailable on this device. Save the card and add it to your story yourself, or copy the link.",
-    cancelled:
-      "Sharing cancelled. Save the card or copy the link manually. No publication is confirmed.",
-    failed:
-      "The sharing tool could not open. Save the card or copy the link manually.",
-    handedOff:
-      "Card handed off to the sharing tool. Story publication or message delivery is not confirmed.",
   },
   ps: {
     title: "توده یلدا له یوه ملګري سره شریکه کړه",
@@ -95,7 +78,6 @@ export const yaldaSocialCopy = {
     creating: "د یلدا پوست‌کارت چمتو کېږي…",
     preview: "ستا د یلدا پوست‌کارت، د حافظ له بیت او د ریحانې له نښان سره",
     save: "د PNG کارت خوندي کړه",
-    share: "د کارت شریکولو وسیله پرانیزه",
     other: "نورې لارې",
     telegram: "بلنه په ټیلیګرام کې پرانیزه",
     products: "د ریحانې محصولات وپېژنه",
@@ -111,14 +93,6 @@ export const yaldaSocialCopy = {
     ready: "کارت چمتو دی؛ لا نه خپور شوی او نه چا ته لېږل شوی.",
     copied: "تړونی کاپي شو؛ لا چا ته نه دی لېږل شوی.",
     copyFailed: "اتومات کاپي کار ونه کړ؛ تړونی په لاس کاپي کړه.",
-    unsupported:
-      "په دې وسیله کې د فایل شریکول نشته؛ کارت خوندي کړه او پخپله یې سټوري ته ورزیات کړه، یا تړونی کاپي کړه.",
-    cancelled:
-      "شریکول لغوه شول؛ کارت خوندي کړه یا تړونی په لاس کاپي کړه. خپرېدل نه دي تایید شوي.",
-    failed:
-      "د شریکولو وسیله پرانی نه شوه؛ کارت خوندي کړه یا تړونی په لاس کاپي کړه.",
-    handedOff:
-      "کارت د شریکولو وسیلې ته وسپارل شو؛ د سټوري خپرېدل یا د پیغام رسېدل نه دي تایید شوي.",
   },
 } satisfies Record<Language, Record<string, string>>;
 
@@ -246,29 +220,3 @@ export async function createYaldaStoryPng(
   });
 }
 
-export type YaldaNativeShareOutcome =
-  | "unsupported"
-  | "cancelled"
-  | "failed"
-  | "handedOff";
-export async function shareYaldaStory(
-  file: File,
-  text: string,
-  nav: Partial<Pick<Navigator, "share" | "canShare">> = navigator
-): Promise<YaldaNativeShareOutcome> {
-  try {
-    if (typeof nav.share !== "function") return "unsupported";
-    if (typeof nav.canShare === "function" && !nav.canShare({ files: [file] }))
-      return "unsupported";
-    // File is prepared BEFORE this click: no awaited generation consumes user activation.
-    await nav.share({ files: [file], text });
-    return "handedOff";
-  } catch (error) {
-    return typeof error === "object" &&
-      error !== null &&
-      "name" in error &&
-      error.name === "AbortError"
-      ? "cancelled"
-      : "failed";
-  }
-}

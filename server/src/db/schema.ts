@@ -109,17 +109,18 @@ export const yaldaRewardCoupons = pgTable(
   "yalda_reward_coupons",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    code: text("code").notNull(),
+    code: text("code"),
     rewardKind: text("reward_kind").notNull(),
-    market: text("market").notNull(),
+    market: text("market").notNull().default("GLOBAL"),
+    marketplace: text("marketplace").notNull().default("AMAZON"),
     percentOff: integer("percent_off").notNull(),
     selectionWeight: integer("selection_weight").notNull().default(1),
     maxSelections: integer("max_selections"),
     selectionCount: integer("selection_count").notNull().default(0),
     active: boolean("active").notNull().default(false),
     sample: boolean("sample").notNull().default(false),
-    validFrom: timestamp("valid_from", { mode: "date" }),
-    validUntil: timestamp("valid_until", { mode: "date" }),
+    validFrom: timestamp("valid_from", { withTimezone: true, mode: "date" }),
+    validUntil: timestamp("valid_until", { withTimezone: true, mode: "date" }),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date" })
       .notNull()
@@ -127,8 +128,9 @@ export const yaldaRewardCoupons = pgTable(
       .$onUpdate(() => new Date()),
   },
   table => ({
-    marketCodeUnique: uniqueIndex("yalda_reward_coupons_market_code_unique").on(
-      table.market,
+    marketplaceKindCodeUnique: uniqueIndex("yalda_reward_coupons_market_kind_code_unique").on(
+      table.marketplace,
+      table.rewardKind,
       table.code
     ),
     activeIdx: index("yalda_reward_coupons_active_idx").on(
@@ -142,7 +144,11 @@ export const yaldaRewardCoupons = pgTable(
     ),
     marketCheck: check(
       "yalda_reward_coupons_market_check",
-      sql`${table.market} IN ('US', 'CA', 'AU', 'DE', 'UK')`
+      sql`${table.market} = 'GLOBAL'`
+    ),
+    marketplaceCheck: check(
+      "yalda_reward_coupons_marketplace_check",
+      sql`${table.marketplace} IN ('AMAZON', 'SHOPINO24')`
     ),
     discountCheck: check(
       "yalda_reward_coupons_discount_check",
@@ -150,11 +156,15 @@ export const yaldaRewardCoupons = pgTable(
     ),
     weightCheck: check(
       "yalda_reward_coupons_weight_check",
-      sql`${table.selectionWeight} > 0 AND ${table.selectionCount} >= 0 AND (${table.maxSelections} IS NULL OR ${table.maxSelections} > 0)`
+      sql`${table.selectionWeight} >= 0 AND ${table.selectionCount} >= 0 AND (${table.maxSelections} IS NULL OR ${table.maxSelections} > 0)`
     ),
     samplesInactive: check(
       "yalda_reward_coupons_sample_inactive_check",
       sql`NOT (${table.sample} AND ${table.active})`
+    ),
+    codeCheck: check(
+      "yalda_reward_coupons_code_check",
+      sql`(${table.rewardKind} = 'mandolineGift' AND ${table.code} IS NULL) OR (${table.rewardKind} <> 'mandolineGift' AND ${table.code} IS NOT NULL)`
     ),
   })
 );
@@ -167,11 +177,13 @@ export const yaldaRewardSelections = pgTable(
     couponId: uuid("coupon_id")
       .notNull()
       .references(() => yaldaRewardCoupons.id, { onDelete: "restrict" }),
-    codeSnapshot: text("code_snapshot").notNull(),
+    codeSnapshot: text("code_snapshot"),
     rewardKindSnapshot: text("reward_kind_snapshot").notNull(),
     marketSnapshot: text("market_snapshot").notNull(),
+    marketplaceSnapshot: text("marketplace_snapshot").notNull().default("AMAZON"),
     percentOffSnapshot: integer("percent_off_snapshot").notNull(),
-    validUntilSnapshot: timestamp("valid_until_snapshot", { mode: "date" }),
+    validFromSnapshot: timestamp("valid_from_snapshot", { withTimezone: true, mode: "date" }),
+    validUntilSnapshot: timestamp("valid_until_snapshot", { withTimezone: true, mode: "date" }),
     selectedAt: timestamp("selected_at", { mode: "date" }).notNull().defaultNow(),
   },
   table => ({
@@ -180,6 +192,14 @@ export const yaldaRewardSelections = pgTable(
     ),
     couponIdx: index("yalda_reward_selections_coupon_idx").on(table.couponId),
     selectedIdx: index("yalda_reward_selections_selected_idx").on(table.selectedAt),
+    codeCheck: check(
+      "yalda_reward_selections_code_check",
+      sql`(${table.rewardKindSnapshot} = 'mandolineGift' AND ${table.codeSnapshot} IS NULL) OR (${table.rewardKindSnapshot} <> 'mandolineGift' AND ${table.codeSnapshot} IS NOT NULL)`
+    ),
+    marketplaceCheck: check(
+      "yalda_reward_selections_marketplace_check",
+      sql`${table.marketplaceSnapshot} IN ('AMAZON', 'SHOPINO24')`
+    ),
   })
 );
 

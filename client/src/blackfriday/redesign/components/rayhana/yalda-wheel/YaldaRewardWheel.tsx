@@ -28,9 +28,16 @@ import {
   NoActiveYaldaCouponsError,
   requestYaldaRewardSelection,
   YaldaIpSpinLimitError,
+  type YaldaAmazonMarket,
   type YaldaRewardSelection,
 } from "@/lib/api";
 import { yaldaSocialCopy } from "@/blackfriday/redesign/data/yalda-wheel/yaldaSocial";
+import {
+  formatYaldaCouponDateTime,
+  fromYaldaMarketDateTimeInput,
+  isYaldaAmazonMarket,
+} from "@/blackfriday/redesign/data/yalda-wheel/marketTimezones";
+import { rayhanaSupportWhatsAppUrl } from "@/blackfriday/redesign/data/refinedCampaign";
 import { emitYaldaJourney } from "@/blackfriday/redesign/data/yalda-wheel/yaldaJourney";
 import {
   buildYaldaRewardCardSvg,
@@ -91,6 +98,9 @@ const initialState: RewardState = {
 
 const YALDA_REWARD_STORAGE_KEY = "rayhana:yalda-reward-selection";
 
+const yaldaMarketplaceLabel = (marketplace: "AMAZON" | "SHOPINO24") =>
+  marketplace === "AMAZON" ? "Amazon" : "Shopino24";
+
 function readSavedSelection(): YaldaRewardSelection | null {
   try {
     const raw = window.localStorage.getItem(YALDA_REWARD_STORAGE_KEY);
@@ -98,11 +108,39 @@ function readSavedSelection(): YaldaRewardSelection | null {
     const value = JSON.parse(raw) as Partial<YaldaRewardSelection>;
     if (
       typeof value.selectionId !== "string" ||
-      typeof value.code !== "string" ||
+      (value.code !== null && typeof value.code !== "string") ||
       typeof value.rewardKind !== "string" ||
-      typeof value.market !== "string"
+      !isYaldaAmazonMarket(value.market) ||
+      (value.marketplace != null && value.marketplace !== "AMAZON" && value.marketplace !== "SHOPINO24") ||
+      (value.validFrom != null && typeof value.validFrom !== "string") ||
+      (value.validUntil != null && typeof value.validUntil !== "string")
     ) return null;
-    return value as YaldaRewardSelection;
+    const hasOldYaldaValidity =
+      !value.validFrom ||
+      value.validUntil === "2026-12-31T00:00:00.000Z" ||
+      (value.validFrom === "2026-12-21T00:00:00.000Z" &&
+        value.validUntil === "2026-12-23T00:00:00.000Z");
+    if (hasOldYaldaValidity) {
+      const validFrom = fromYaldaMarketDateTimeInput(
+        "2026-12-21T00:00:00",
+        value.market
+      );
+      const validUntil = fromYaldaMarketDateTimeInput(
+        "2026-12-23T00:00:00",
+        value.market
+      );
+      if (validFrom && validUntil) {
+        const corrected = {
+          ...value,
+          marketplace: value.marketplace ?? "AMAZON",
+          validFrom,
+          validUntil,
+        } as YaldaRewardSelection;
+        saveSelection(corrected);
+        return corrected;
+      }
+    }
+    return { ...value, marketplace: value.marketplace ?? "AMAZON" } as YaldaRewardSelection;
   } catch {
     return null;
   }
@@ -121,8 +159,10 @@ function ensureRewardSegment(
   kind: RewardKind
 ) {
   if (segments.some(segment => segment.rewardKinds.includes(kind))) return segments;
-  const selectedGroup = createYaldaWheelSegments({ [kind]: 1 });
-  return selectedGroup.length ? [...segments, selectedGroup[0]] : segments;
+  const fallback = createYaldaWheelSegments({}, { includeKind: kind }).find(
+    segment => segment.rewardKinds.includes(kind)
+  );
+  return fallback ? [...segments, fallback] : segments;
 }
 
 function newWheelRequestId(): string {
@@ -138,7 +178,11 @@ function newWheelRequestId(): string {
 }
 
 /** Browser-local participation only, not verified identity or a production prize ledger. */
-export function useYaldaRewardWheel(language: Language) {
+export function useYaldaRewardWheel(
+  language: Language,
+  market: YaldaAmazonMarket | ""
+) {
+  const activeMarket = isYaldaAmazonMarket(market) ? market : "US";
   const [state, setState] = useState<RewardState>(initialState);
   const mounted = useRef(false);
   const inFlight = useRef(false);
@@ -172,16 +216,20 @@ export function useYaldaRewardWheel(language: Language) {
   useEffect(() => {
     mounted.current = true;
     inFlight.current = false;
+    commit({ ...initialState, phase: "loading" });
     const revision = ++generation.current;
     const active = () => mounted.current && revision === generation.current;
-    void getYaldaCouponAvailability()
+    void getYaldaCouponAvailability(activeMarket)
       .then(availability => {
         if (!active()) return;
         const savedSelection = readSavedSelection();
         if (savedSelection) {
-          const segments = ensureRewardSegment(
-            createYaldaWheelSegments(availability.weights),
-            savedSelection.rewardKind
+          const segments = createYaldaWheelSegments({}, {
+            includeKind: savedSelection.rewardKind,
+            configuredKinds: availability.configuredKinds,
+          });
+          const selectedSegmentIndex = segments.findIndex(segment =>
+            segment.rewardKinds.includes(savedSelection.rewardKind)
           );
           commit({
             ...initialState,
@@ -189,6 +237,12 @@ export function useYaldaRewardWheel(language: Language) {
             selected: savedSelection.rewardKind,
             selection: savedSelection,
             segments,
+            rotation:
+              selectedSegmentIndex >= 0
+                ? rewardNormalizeRotation(
+                    -rewardSectorCenter(selectedSegmentIndex, segments)
+                  )
+                : initialState.rotation,
             restored: true,
             spinLimit: availability.spinLimit,
             spinsUsed: availability.spinsUsed,
@@ -203,7 +257,9 @@ export function useYaldaRewardWheel(language: Language) {
             : availability.spinsRemaining > 0
               ? "ready"
               : "limitReached",
-          segments: createYaldaWheelSegments(availability.weights),
+          segments: createYaldaWheelSegments({}, {
+            configuredKinds: availability.configuredKinds,
+          }),
           spinLimit: availability.spinLimit,
           spinsUsed: availability.spinsUsed,
           spinsRemaining: availability.spinsRemaining,
@@ -222,7 +278,7 @@ export function useYaldaRewardWheel(language: Language) {
     };
     // Hydration stays after SSR and reads the same campaign result in every language.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [activeMarket]);
 
   function animate(
     selection: YaldaRewardSelection,
@@ -289,7 +345,8 @@ export function useYaldaRewardWheel(language: Language) {
       !mounted.current ||
       inFlight.current ||
       (phase.current !== "ready" && phase.current !== "complete") ||
-      state.spinsRemaining <= 0
+      state.spinsRemaining <= 0 ||
+      !activeMarket
     )
       return false;
     inFlight.current = true;
@@ -297,7 +354,7 @@ export function useYaldaRewardWheel(language: Language) {
     const active = () => mounted.current && revision === generation.current;
     commit({ ...state, phase: "loading", selected: null, selection: null, reveal: false });
     try {
-      const result = await requestYaldaRewardSelection(newWheelRequestId());
+      const result = await requestYaldaRewardSelection(newWheelRequestId(), activeMarket);
       if (!active()) return false;
       saveSelection(result.selection);
       animate(result.selection, requestMotion, skipMotion, {
@@ -384,6 +441,7 @@ export function YaldaRewardTicket({
   const card = getYaldaRewardCard(kind, language);
   const code = selection.code;
   const copy = yaldaRewardCopy[language];
+  const isGift = kind === "mandolineGift";
   return (
     <article
       className="y-reward-ticket y-reward-ticket--coupon"
@@ -397,20 +455,25 @@ export function YaldaRewardTicket({
         {card.amount}
       </p>
       <p className="y-reward-scope">{card.scope}</p>
-      {showCode && code && (
+      {showCode && !isGift && code && (
         <div className="y-reward-code">
           <code dir="ltr">{code}</code>
         </div>
       )}
       <div className="y-reward-ticket-footer">
-        <p>{copy.resultWarning}</p>
-        {selection.validUntil && (
-          <p>
-            {copy.validUntilLabel}: {new Date(selection.validUntil).toLocaleDateString(
-              language === "fa" ? "fa-AF" : language === "ps" ? "ps-AF" : "en"
-            )}
-          </p>
-        )}
+        <p>{isGift ? copy.giftResultWarning : copy.resultWarning}</p>
+        <p>{copy.marketLabel}: {yaldaMarketplaceLabel(selection.marketplace)}</p>
+        <p>{copy.availability}</p>
+        <p>
+          {copy.validFromLabel}: {selection.validFrom
+            ? formatYaldaCouponDateTime(selection.validFrom, selection.marketplace, selection.market, language)
+            : copy.validNowLabel}
+        </p>
+        <p>
+          {copy.validUntilLabel}: {selection.validUntil
+            ? formatYaldaCouponDateTime(selection.validUntil, selection.marketplace, selection.market, language, true)
+            : copy.noExpiryLabel}
+        </p>
       </div>
     </article>
   );
@@ -439,12 +502,14 @@ export function scrollRewardWithinModal(
 
 export default function YaldaRewardWheel({
   language,
+  market,
   focusResult = false,
   fortune,
   onExploreProducts,
   deliveryPreference = { mode: "screen" },
 }: {
   language: Language;
+  market: YaldaAmazonMarket | "";
   focusResult?: boolean;
   fortune?: HafezFortune;
   onExploreProducts?: () => void;
@@ -452,7 +517,8 @@ export default function YaldaRewardWheel({
 }) {
   const copy = yaldaRewardCopy[language];
   const deliveryCopy = yaldaEmailCopy[language];
-  const wheel = useYaldaRewardWheel(language);
+  const timeZoneMarket = isYaldaAmazonMarket(market) ? market : "US";
+  const wheel = useYaldaRewardWheel(language, timeZoneMarket);
   const id = useId();
   const titleId = `${id}-reward-title`;
   const warningId = `${id}-reward-warning`;
@@ -468,13 +534,15 @@ export default function YaldaRewardWheel({
   const [deliveryStatus, setDeliveryStatus] = useState<"pending" | "sent" | "failed" | null>(null);
   const [deliveryRetry, setDeliveryRetry] = useState(0);
   const deliveryAttempted = useRef("");
-  const exposeCode = deliveryPreference.mode === "screen" || showCodeOnScreen;
   const visibleResult = wheel.phase === "complete" ? wheel.selected : null;
+  const isGift = visibleResult === "mandolineGift";
+  const exposeCode =
+    !isGift && (deliveryPreference.mode === "screen" || showCodeOnScreen);
   const displayPhase = wheel.phase;
   const mounted = useRef(false);
   const revision = useRef(0);
   const copyLock = useRef(false);
-  const code = visibleResult ? wheel.selection?.code ?? null : null;
+  const code = visibleResult && !isGift ? wheel.selection?.code ?? null : null;
   const spinning = wheel.phase === "spinning";
   const resultRef = useRef<HTMLDivElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
@@ -657,12 +725,17 @@ export default function YaldaRewardWheel({
   async function download() {
     if (!exposeCode || !mounted.current || !visibleResult) return;
     try {
-      if (!wheel.selection) return;
+      if (!wheel.selection?.code) return;
       await downloadYaldaRewardCard({
         ...getYaldaRewardCard(visibleResult, language),
         code: wheel.selection.code,
-        market: wheel.selection.market,
-        validUntil: wheel.selection.validUntil,
+        market: yaldaMarketplaceLabel(wheel.selection.marketplace),
+        validFrom: wheel.selection.validFrom
+          ? formatYaldaCouponDateTime(wheel.selection.validFrom, wheel.selection.marketplace, wheel.selection.market, language)
+          : null,
+        validUntil: wheel.selection.validUntil
+          ? formatYaldaCouponDateTime(wheel.selection.validUntil, wheel.selection.marketplace, wheel.selection.market, language, true)
+          : null,
       });
       setStatus(copy.downloaded);
     } catch {
@@ -766,7 +839,10 @@ export default function YaldaRewardWheel({
                 strokeWidth="2"
               />
               {wheel.segments.map((segment, index) => (
-                <g key={segment.id} data-reward={segment.id}>
+                <g
+                  key={segment.id}
+                  data-reward={segment.id}
+                >
                   <path
                     d={rewardSectorPath(index, wheel.segments)}
                     fill={segment.fill}
@@ -841,7 +917,13 @@ export default function YaldaRewardWheel({
           ) : (
             <RotateCw size={19} aria-hidden="true" />
           )}
-          {spinning ? copy.spinning : wheel.spinsRemaining <= 0 || wheel.phase === "limitReached" ? copy.spinLimitReached : visibleResult ? copy.replay : copy.spin}
+          {spinning
+            ? copy.spinning
+            : wheel.spinsRemaining <= 0 || wheel.phase === "limitReached"
+              ? copy.spinLimitReached
+              : visibleResult
+                ? copy.replay
+                : copy.spin}
         </button>
         <div
           className="y-reward-result"
@@ -859,6 +941,28 @@ export default function YaldaRewardWheel({
                 language={language}
                 showCode={exposeCode}
               />
+              {isGift && (
+                <section className="y-reward-gift-claim" aria-labelledby={`${id}-gift-claim`}>
+                  <h3 className="font-sans" id={`${id}-gift-claim`}>{copy.giftClaimTitle}</h3>
+                  <p>{copy.giftClaimInstructions}</p>
+                  <div className="y-reward-card-actions">
+                    <a
+                      className="y-reward-action"
+                      href={`${rayhanaSupportWhatsAppUrl}?text=${encodeURIComponent(copy.giftContactMessage)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {copy.giftWhatsApp}
+                    </a>
+                    <a
+                      className="y-reward-action"
+                      href={`mailto:info@rayhana.com?subject=${encodeURIComponent(copy.giftEmailSubject)}&body=${encodeURIComponent(copy.giftContactMessage)}`}
+                    >
+                      {copy.giftEmail}
+                    </a>
+                  </div>
+                </section>
+              )}
               {deliveryPreference.mode === "email" && (
                 <section
                   className="y-reward-email-status"
@@ -882,17 +986,19 @@ export default function YaldaRewardWheel({
                     )}
                     <span>
                       {deliveryStatus === "pending"
-                        ? deliveryCopy.deliveryPending
+                        ? isGift ? deliveryCopy.giftDeliveryPending : deliveryCopy.deliveryPending
                         : deliveryStatus === "sent"
-                          ? deliveryCopy.deliverySent
+                          ? isGift ? deliveryCopy.giftDeliverySent : deliveryCopy.deliverySent
                           : deliveryStatus === "failed"
-                            ? deliveryCopy.deliveryFailed
-                            : deliveryCopy.deliveryPending}
+                            ? isGift ? deliveryCopy.giftDeliveryFailed : deliveryCopy.deliveryFailed
+                            : isGift ? deliveryCopy.giftDeliveryPending : deliveryCopy.deliveryPending}
                     </span>
                   </p>
-                  <p className="y-reward-email-market-note">
-                    {deliveryCopy.resultUnavailable}
-                  </p>
+                  {!isGift && (
+                    <p className="y-reward-email-market-note">
+                      {deliveryCopy.resultUnavailable}
+                    </p>
+                  )}
                   {deliveryStatus === "failed" && (
                     <button
                       className="y-reward-action"

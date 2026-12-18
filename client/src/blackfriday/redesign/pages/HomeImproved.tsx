@@ -77,6 +77,7 @@ import en from "@/blackfriday/redesign/data/en.json";
 import fa from "@/blackfriday/redesign/data/fa.json";
 import ps from "@/blackfriday/redesign/data/ps.json";
 import YaldaHomeWarmHero from "@/blackfriday/redesign/components/rayhana/YaldaHomeWarmHero";
+import { isYaldaAmazonMarket } from "@/blackfriday/redesign/data/yalda-wheel/marketTimezones";
 import {
   yaldaAssets,
   yaldaCampaignCopy,
@@ -502,7 +503,10 @@ export default function HomeImproved({
 
       <main id="main">
         {isYalda ? (
-          <YaldaHomeWarmHero language={language} />
+          <YaldaHomeWarmHero
+            language={language}
+            market={isYaldaAmazonMarket(directMarket) ? directMarket : ""}
+          />
         ) : (
           <section className="hero section-shell">
             <div className="hero-copy">

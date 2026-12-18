@@ -8,7 +8,6 @@ import {
 import {
   buildYaldaSocial,
   createYaldaStoryPng,
-  shareYaldaStory,
   yaldaSocialCopy,
 } from "@/blackfriday/redesign/data/yalda-wheel/yaldaSocial";
 
@@ -37,7 +36,6 @@ export default function YaldaSharePanel({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [manual, setManual] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
   const revision = useRef(0);
   const locked = useRef(false);
   const mounted = useRef(false);
@@ -95,27 +93,6 @@ export default function YaldaSharePanel({
       if (mounted.current) setBusy(false);
     }
   }
-  async function nativeShare() {
-    if (!currentCard || !social || locked.current) return;
-    if (typeof navigator.share !== "function") {
-      setShareOpen(open => !open);
-      setStatus(copy.unsupported);
-      return;
-    }
-    locked.current = true;
-    setBusy(true);
-    const request = revision.current;
-    emitYaldaJourney("share_start", language, "native");
-    // shareYaldaStory invokes navigator.share immediately, using the precomputed File.
-    const outcome = await shareYaldaStory(currentCard.file, social.text);
-    if (mounted.current && request === revision.current) {
-      setStatus(copy[outcome]);
-      setManual(false);
-      if (outcome !== "handedOff") setShareOpen(true);
-    }
-    locked.current = false;
-    if (mounted.current) setBusy(false);
-  }
   async function copyLink() {
     if (!social || locked.current) return;
     locked.current = true;
@@ -129,7 +106,6 @@ export default function YaldaSharePanel({
         setStatus(copy.copied);
         emitYaldaJourney("share_start", language, "copy");
         setManual(false);
-        setShareOpen(false);
       }
     } catch {
       if (mounted.current && request === revision.current) {
@@ -210,28 +186,6 @@ export default function YaldaSharePanel({
             >
               {copy.save}
             </a>
-            <button
-              className="y-social-secondary"
-              type="button"
-              onClick={nativeShare}
-              disabled={busy}
-              aria-describedby={disclosure}
-            >
-              {copy.share}
-            </button>
-            {shareOpen && social && (
-              <div className="y-social-share-menu" role="group" aria-label={copy.other}>
-                <a href={social.whatsapp} target="_blank" rel="noopener noreferrer" onClick={event => preventWhileBusy(event, "whatsapp")}>
-                  {copy.whatsapp}
-                </a>
-                <a href={social.telegram} target="_blank" rel="noopener noreferrer" onClick={event => preventWhileBusy(event, "telegram")}>
-                  {copy.telegram}
-                </a>
-                <button type="button" onClick={copyLink} disabled={busy}>
-                  {copy.copy}
-                </button>
-              </div>
-            )}
           </div>
         </figure>
       )}

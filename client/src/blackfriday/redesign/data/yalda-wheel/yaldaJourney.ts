@@ -15,7 +15,7 @@ export const yaldaJourneySteps = [
   "story_card_ready",
 ] as const;
 export type YaldaJourneyStep = (typeof yaldaJourneySteps)[number];
-export type YaldaJourneyChannel = "whatsapp" | "telegram" | "copy" | "native";
+export type YaldaJourneyChannel = "whatsapp" | "telegram" | "copy";
 export type YaldaJourneyDetail = {
   version: 1;
   campaign: "yalda";
@@ -56,7 +56,7 @@ export function emitYaldaJourney(
     return false;
   if (
     channel !== undefined &&
-    !["whatsapp", "telegram", "copy", "native"].includes(channel)
+    !["whatsapp", "telegram", "copy"].includes(channel)
   )
     return false;
   if (

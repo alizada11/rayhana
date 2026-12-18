@@ -78,7 +78,7 @@ export const yaldaWheelCopy = {
       "برداشت بالا نوشتهٔ ریحانه است، نه ترجمهٔ شعر حافظ. اگر خواستی، خاطره‌ای کوتاه به دعوتت اضافه کن.",
     question: "خاطره‌ات از غذا یا یک دوست (اختیاری، تا ۲۰۰ کاراکتر)",
     privacy:
-      "متن فقط در حافظهٔ همین صفحه می‌ماند و به سرور یا فضای ذخیره‌سازی فرستاده نمی‌شود. فقط با انتخاب خودت، متن دعوت به ابزار کاپی یا اشتراک سپرده می‌شود. نام، شماره یا ایمیل لازم نیست.",
+      "متن فقط در حافظهٔ همین صفحه می‌ماند و به سرور یا فضای ذخیره‌سازی فرستاده نمی‌شود. فقط با انتخاب خودت، متن را کاپی می‌کنی یا دعوت را در واتساپ باز می‌کنی. نام، شماره یا ایمیل لازم نیست.",
     build: "دعوت من را آماده کن",
     rebuild: "دعوت را به‌روز کن",
     prepared: "دعوت آماده است؛ هنوز پیامی برای دوستی فرستاده نشده است.",
@@ -86,19 +86,12 @@ export const yaldaWheelCopy = {
       "ریحانه؛ برای غذاهایی که ما را دور یک دسترخوان جمع می‌کنند. فال یلدا را با یک دوست شریک بساز.",
     shareTitle: "دعوت یلدایی تو",
     copy: "کاپی‌کردن پیام و پیوند",
-    native: "ابزار اشتراک",
     whatsapp: "باز کردن دعوت در واتساپ",
     manual: "برای کاپی دستی، متن زیر را انتخاب کن:",
     copied: "پیام و پیوند کاپی شد؛ هنوز برای کسی فرستاده نشده است.",
-    handedOff: "دعوت به ابزار اشتراک سپرده شد؛ ارسال به دوست تأیید نشده است.",
-    cancelled: "اشتراک لغو شد؛ دعوت همچنان آماده است.",
     copyFailed: "کاپی خودکار انجام نشد؛ متن را دستی انتخاب و کاپی کن.",
-    shareFailed:
-      "ابزار اشتراک دعوت را باز نکرد؛ از کاپی دستی یا واتساپ استفاده کن.",
-    shareUnsupported:
-      "ابزار اشتراک در این مرورگر در دسترس نیست؛ از کاپی یا واتساپ استفاده کن.",
     previewLink:
-      "پیوند این دعوت فعلاً نسخهٔ پیش‌نمایش را باز می‌کند. پیش از کاپی یا اشتراک، این نکته را در نظر بگیر.",
+      "پیوند این دعوت فعلاً نسخهٔ پیش‌نمایش را باز می‌کند. پیش از کاپی یا بازکردن دعوت در واتساپ، این نکته را در نظر بگیر.",
     urlUnavailable: "پیوند دعوت در این مرورگر در دسترس نیست.",
     inbound: "به فال یلدایی ریحانه خوش آمدی؛ نیت کن و بیت حافظت را بخوان.",
     unavailable:
@@ -160,7 +153,7 @@ export const yaldaWheelCopy = {
       "The reflection above is Rayhana’s own prose, not a translation of Hafez’s verse. Add a short memory to your invitation if you like.",
     question: "A meal or friendship memory (optional, up to 200 characters)",
     privacy:
-      "Your text stays in this page’s memory, with no server or storage submission. Only if you choose, the invitation text is handed to a copy or sharing tool. No name, phone, or email is needed.",
+      "Your text stays in this page’s memory and is not sent to a server or storage. You can copy it or choose to open the invitation in WhatsApp. No name, phone, or email is needed.",
     build: "Prepare my invitation",
     rebuild: "Update invitation",
     prepared: "Your invitation is ready. No message has been sent to a friend.",
@@ -168,21 +161,13 @@ export const yaldaWheelCopy = {
       "Rayhana — made for meals that bring us together. Share your Yalda fortune with a friend.",
     shareTitle: "Your Yalda invitation",
     copy: "Copy message and link",
-    native: "Sharing tool",
     whatsapp: "Open invitation in WhatsApp",
     manual: "Select the text below to copy it manually:",
     copied: "Message and link copied. Nothing has been sent to anyone yet.",
-    handedOff:
-      "Invitation handed off to the sharing tool; delivery to a friend is not confirmed.",
-    cancelled: "Sharing cancelled; your invitation is still ready.",
     copyFailed:
       "Automatic copying did not work. Select and copy the text manually.",
-    shareFailed:
-      "The sharing tool could not open the invitation. Use manual copy or WhatsApp.",
-    shareUnsupported:
-      "The sharing tool is unavailable in this browser. Use copy or WhatsApp.",
     previewLink:
-      "This invitation link currently opens the preview version. Please note this before copying or sharing.",
+      "This invitation link currently opens the preview version. Please note this before copying it or opening the invitation in WhatsApp.",
     urlUnavailable: "The invitation link is unavailable in this browser.",
     inbound:
       "Welcome to Rayhana’s Yalda fortune. Make a wish and read your Hafez couplet.",
@@ -253,20 +238,12 @@ export const yaldaWheelCopy = {
       "ریحانه؛ د هغو خوړو لپاره چې موږ د یوه دسترخوان پر شاوخوا راټولوي. د یلدا فال له یوه ملګري سره شریک کړه.",
     shareTitle: "ستا د یلدا بلنه",
     copy: "پیغام او تړونی کاپي کړه",
-    native: "د شریکولو وسیله",
     whatsapp: "بلنه په واټس‌اپ کې پرانیزه",
     manual: "د لاسي کاپي لپاره لاندې متن وټاکه:",
     copied: "پیغام او تړونی کاپي شول؛ لا چا ته نه دي لېږل شوي.",
-    handedOff:
-      "بلنه د شریکولو وسیلې ته وسپارل شوه؛ ملګري ته رسېدل یې نه دي تایید شوي.",
-    cancelled: "شریکول لغوه شول؛ بلنه لا هم چمتو ده.",
     copyFailed: "اتومات کاپي کار ونه کړ؛ متن په لاس وټاکه او کاپي یې کړه.",
-    shareFailed:
-      "د شریکولو وسیلې بلنه پرانی نه شوه؛ لاسي کاپي یا واټس‌اپ وکاروه.",
-    shareUnsupported:
-      "په دې براوزر کې د شریکولو وسیله نشته؛ کاپي یا واټس‌اپ وکاروه.",
     previewLink:
-      "د دې بلنې تړونی اوس د مخکتنې نسخه پرانیزي. له کاپي یا شریکولو مخکې دې ټکي ته پام وکړه.",
+      "د دې بلنې تړونی اوس د مخکتنې نسخه پرانیزي. له کاپي یا په واټس‌اپ کې د پرانیستلو مخکې دې ټکي ته پام وکړه.",
     urlUnavailable: "په دې براوزر کې د بلنې تړونی نشته.",
     inbound: "د ریحانې د یلدا فال ته ښه راغلې؛ نیت وکړه او د حافظ بیت ولوله.",
     unavailable: "په دې براوزر کې خوندي څرخول نشته. وروسته بیا هڅه وکړه.",

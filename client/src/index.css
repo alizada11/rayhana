@@ -178,6 +178,27 @@ html[dir="rtl"] {
   }
 }
 
+@keyframes yalda-promo-zoom {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.07);
+  }
+}
+
+.yalda-promo-action {
+  transform-origin: center;
+  animation: yalda-promo-zoom 1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yalda-promo-action {
+    animation: none;
+  }
+}
+
 @layer components {
   .site-footer {
     min-height: 280px;

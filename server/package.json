@@ -10,7 +10,10 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "db:push": "drizzle-kit push",
-    "db:migrate:yalda-offer-types": "node scripts/apply-yalda-offer-types.cjs"
+    "db:migrate:yalda-offer-types": "node scripts/apply-yalda-offer-types.cjs",
+    "db:migrate:yalda-timezone-gift": "node scripts/apply-yalda-timezone-gift.cjs",
+    "db:migrate:yalda-coupon-marketplace": "node scripts/apply-yalda-coupon-marketplace.cjs",
+    "db:migrate:yalda-coupon-policy-v2": "node scripts/apply-yalda-coupon-policy-v2.cjs"
   },
   "dependencies": {
     "@json2csv/plainjs": "^6.0.0",

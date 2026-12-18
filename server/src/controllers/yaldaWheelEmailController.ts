@@ -77,7 +77,7 @@ export const deliverResult = async (req: Request, res: Response) => {
         to: email,
         code: selection.code,
         rewardKind: selection.rewardKind,
-        market: selection.market,
+        marketplace: selection.marketplace,
         percentOff: selection.percentOff,
         language: payload.language,
       });

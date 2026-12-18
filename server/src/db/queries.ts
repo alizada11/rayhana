@@ -1801,6 +1801,7 @@ export const listYaldaWheelEmailResults = async () =>
       selectionId: yaldaWheelEmailResults.selectionId,
       couponCode: yaldaRewardSelections.codeSnapshot,
       market: yaldaRewardSelections.marketSnapshot,
+      marketplace: yaldaRewardSelections.marketplaceSnapshot,
       language: yaldaWheelEmailResults.language,
       marketingConsent: yaldaWheelEmailResults.marketingConsent,
       deliveryStatus: yaldaWheelEmailResults.deliveryStatus,
@@ -1855,6 +1856,24 @@ const yaldaIpHash = (ipAddress: string, secret: string) => {
   return createHmac("sha256", secret).update(normalized).digest("hex");
 };
 
+const yaldaMarketTimeZones: Record<string, string> = {
+  US: "America/Los_Angeles",
+  CA: "America/Toronto",
+  AU: "Australia/Sydney",
+  DE: "Europe/Berlin",
+  UK: "Europe/London",
+  BE: "Europe/Brussels",
+  NL: "Europe/Amsterdam",
+  IT: "Europe/Rome",
+  SE: "Europe/Stockholm",
+};
+
+const yaldaCouponMarketTimeZone = (market: string) => {
+  const timeZone = yaldaMarketTimeZones[market];
+  if (!timeZone) throw new Error("Unsupported Yalda marketplace");
+  return timeZone;
+};
+
 export const getYaldaWheelIpSpinStatus = async (ipAddress: string) => {
   const settings = await ensureYaldaWheelSettings();
   const ipHash = yaldaIpHash(ipAddress, settings.ipHashSecret);
@@ -1875,56 +1894,78 @@ export const listYaldaRewardCoupons = async () =>
     .from(yaldaRewardCoupons)
     .orderBy(desc(yaldaRewardCoupons.createdAt));
 
-export const hasActiveYaldaRewardCoupon = async () => {
+export const hasActiveYaldaRewardCoupon = async (market: string) => {
   const now = new Date();
+  const timeZone = yaldaCouponMarketTimeZone(market);
+  const couponTimeZone = sql<string>`CASE WHEN ${yaldaRewardCoupons.marketplace} = 'SHOPINO24' THEN 'Asia/Kabul' ELSE ${timeZone} END`;
   const [coupon] = await db
     .select({ id: yaldaRewardCoupons.id })
     .from(yaldaRewardCoupons)
     .where(sql`
       ${yaldaRewardCoupons.active} = true
       AND ${yaldaRewardCoupons.sample} = false
-      AND (${yaldaRewardCoupons.validFrom} IS NULL OR ${yaldaRewardCoupons.validFrom} <= ${now})
-      AND (${yaldaRewardCoupons.validUntil} IS NULL OR ${yaldaRewardCoupons.validUntil} > ${now})
+      AND (${yaldaRewardCoupons.validFrom} IS NULL OR timezone(${couponTimeZone}, ${yaldaRewardCoupons.validFrom} AT TIME ZONE 'UTC') <= ${now})
+      AND (${yaldaRewardCoupons.validUntil} IS NULL OR timezone(${couponTimeZone}, ${yaldaRewardCoupons.validUntil} AT TIME ZONE 'UTC') > ${now})
       AND (${yaldaRewardCoupons.maxSelections} IS NULL OR ${yaldaRewardCoupons.selectionCount} < ${yaldaRewardCoupons.maxSelections})
     `)
     .limit(1);
   return Boolean(coupon);
 };
 
-export const getActiveYaldaRewardCouponWeights = async () => {
+export const getActiveYaldaRewardCouponWeights = async (market: string) => {
   const now = new Date();
-  const rows = await db
-    .select({
-      rewardKind: yaldaRewardCoupons.rewardKind,
-      weight: sql<number>`sum(${yaldaRewardCoupons.selectionWeight})::int`,
-    })
-    .from(yaldaRewardCoupons)
-    .where(sql`
-      ${yaldaRewardCoupons.active} = true
-      AND ${yaldaRewardCoupons.sample} = false
-      AND (${yaldaRewardCoupons.validFrom} IS NULL OR ${yaldaRewardCoupons.validFrom} <= ${now})
-      AND (${yaldaRewardCoupons.validUntil} IS NULL OR ${yaldaRewardCoupons.validUntil} > ${now})
-      AND (${yaldaRewardCoupons.maxSelections} IS NULL OR ${yaldaRewardCoupons.selectionCount} < ${yaldaRewardCoupons.maxSelections})
-    `)
-    .groupBy(yaldaRewardCoupons.rewardKind);
-  const activeKinds = new Set(rows.map(row => row.rewardKind));
-  const groups = [
-    { weight: 120, kinds: ["both5"] },
-    { weight: 120, kinds: ["pot5", "pot5Extra"] },
-    { weight: 100, kinds: ["pot10", "mandoline10"] },
-    { weight: 100, kinds: ["both10"] },
-    { weight: 40, kinds: ["single15"] },
-    { weight: 40, kinds: ["pot15"] },
-    { weight: 40, kinds: ["combo15"] },
-    { weight: 60, kinds: ["mandoline5"] },
-    { weight: 40, kinds: ["mandolineGift"] },
-  ];
-  const weights: Record<string, number> = {};
-  for (const group of groups) {
-    const availableKind = group.kinds.find(kind => activeKinds.has(kind));
-    if (availableKind) weights[availableKind] = group.weight;
+  const timeZone = yaldaCouponMarketTimeZone(market);
+  const couponTimeZone = sql<string>`CASE WHEN ${yaldaRewardCoupons.marketplace} = 'SHOPINO24' THEN 'Asia/Kabul' ELSE ${timeZone} END`;
+  const [eligibleRows, configuredRows] = await Promise.all([
+    db
+      .select({
+        rewardKind: yaldaRewardCoupons.rewardKind,
+        weight: sql<number>`sum(${yaldaRewardCoupons.selectionWeight})::int`,
+      })
+      .from(yaldaRewardCoupons)
+      .where(sql`
+        ${yaldaRewardCoupons.active} = true
+        AND ${yaldaRewardCoupons.sample} = false
+        AND ${yaldaRewardCoupons.selectionWeight} > 0
+        AND (${yaldaRewardCoupons.validFrom} IS NULL OR timezone(${couponTimeZone}, ${yaldaRewardCoupons.validFrom} AT TIME ZONE 'UTC') <= ${now})
+        AND (${yaldaRewardCoupons.validUntil} IS NULL OR timezone(${couponTimeZone}, ${yaldaRewardCoupons.validUntil} AT TIME ZONE 'UTC') > ${now})
+        AND (${yaldaRewardCoupons.maxSelections} IS NULL OR ${yaldaRewardCoupons.selectionCount} < ${yaldaRewardCoupons.maxSelections})
+      `)
+      .groupBy(yaldaRewardCoupons.rewardKind),
+    db
+      .select({
+        rewardKind: yaldaRewardCoupons.rewardKind,
+        maxSelections: yaldaRewardCoupons.maxSelections,
+        selectionCount: yaldaRewardCoupons.selectionCount,
+      })
+      .from(yaldaRewardCoupons)
+      .where(sql`
+        ${yaldaRewardCoupons.active} = true
+        AND ${yaldaRewardCoupons.sample} = false
+        AND (${yaldaRewardCoupons.validUntil} IS NULL OR timezone(${couponTimeZone}, ${yaldaRewardCoupons.validUntil} AT TIME ZONE 'UTC') > ${now})
+      `),
+  ]);
+  const weights: Record<string, number> = Object.fromEntries(
+    eligibleRows.map(row => [row.rewardKind, Number(row.weight)])
+  );
+  const configuredKinds = [...new Set(configuredRows.map(row => row.rewardKind))];
+  const configuredByKind = new Map<string, typeof configuredRows>();
+  for (const row of configuredRows) {
+    const current = configuredByKind.get(row.rewardKind) ?? [];
+    current.push(row);
+    configuredByKind.set(row.rewardKind, current);
   }
-  return { available: Object.keys(weights).length > 0, weights };
+  const maxedKinds = [...configuredByKind.entries()]
+    .filter(([, coupons]) => coupons.every(coupon =>
+      coupon.maxSelections !== null && coupon.selectionCount >= coupon.maxSelections
+    ))
+    .map(([kind]) => kind);
+  return {
+    available: eligibleRows.length > 0,
+    weights,
+    configuredKinds,
+    maxedKinds,
+  };
 };
 
 export const createYaldaRewardCoupon = async (data: NewYaldaRewardCoupon) => {
@@ -1961,8 +2002,11 @@ export const deleteYaldaRewardCoupon = async (id: string) =>
 
 export const selectYaldaRewardCoupon = async (
   requestId: string,
-  ipAddress: string
+  ipAddress: string,
+  market: string
 ) => {
+  const timeZone = yaldaCouponMarketTimeZone(market);
+  const couponTimeZone = sql<string>`CASE WHEN ${yaldaRewardCoupons.marketplace} = 'SHOPINO24' THEN 'Asia/Kabul' ELSE ${timeZone} END`;
   const currentSettings = await ensureYaldaWheelSettings();
   const ipHash = yaldaIpHash(ipAddress, currentSettings.ipHashSecret);
   return db.transaction(async tx => {
@@ -1998,8 +2042,10 @@ export const selectYaldaRewardCoupon = async (
           couponId: yaldaRewardSelections.couponId,
           code: yaldaRewardSelections.codeSnapshot,
           rewardKind: yaldaRewardSelections.rewardKindSnapshot,
+          marketplace: yaldaRewardSelections.marketplaceSnapshot,
           market: yaldaRewardSelections.marketSnapshot,
           percentOff: yaldaRewardSelections.percentOffSnapshot,
+          validFrom: yaldaRewardSelections.validFromSnapshot,
           validUntil: yaldaRewardSelections.validUntilSnapshot,
         })
         .from(yaldaRewardSelections)
@@ -2024,13 +2070,27 @@ export const selectYaldaRewardCoupon = async (
 
     const now = new Date();
     const available = await tx
-      .select()
+      .select({
+        id: yaldaRewardCoupons.id,
+        code: yaldaRewardCoupons.code,
+        rewardKind: yaldaRewardCoupons.rewardKind,
+        marketplace: yaldaRewardCoupons.marketplace,
+        percentOff: yaldaRewardCoupons.percentOff,
+        selectionWeight: yaldaRewardCoupons.selectionWeight,
+        maxSelections: yaldaRewardCoupons.maxSelections,
+        selectionCount: yaldaRewardCoupons.selectionCount,
+        validFrom: sql<Date | null>`CASE WHEN ${yaldaRewardCoupons.validFrom} IS NULL THEN NULL ELSE timezone(${couponTimeZone}, ${yaldaRewardCoupons.validFrom} AT TIME ZONE 'UTC') END`
+          .mapWith(yaldaRewardCoupons.validFrom),
+        validUntil: sql<Date | null>`CASE WHEN ${yaldaRewardCoupons.validUntil} IS NULL THEN NULL ELSE timezone(${couponTimeZone}, ${yaldaRewardCoupons.validUntil} AT TIME ZONE 'UTC') END`
+          .mapWith(yaldaRewardCoupons.validUntil),
+      })
       .from(yaldaRewardCoupons)
       .where(sql`
         ${yaldaRewardCoupons.active} = true
         AND ${yaldaRewardCoupons.sample} = false
-        AND (${yaldaRewardCoupons.validFrom} IS NULL OR ${yaldaRewardCoupons.validFrom} <= ${now})
-        AND (${yaldaRewardCoupons.validUntil} IS NULL OR ${yaldaRewardCoupons.validUntil} > ${now})
+        AND ${yaldaRewardCoupons.selectionWeight} > 0
+        AND (${yaldaRewardCoupons.validFrom} IS NULL OR timezone(${couponTimeZone}, ${yaldaRewardCoupons.validFrom} AT TIME ZONE 'UTC') <= ${now})
+        AND (${yaldaRewardCoupons.validUntil} IS NULL OR timezone(${couponTimeZone}, ${yaldaRewardCoupons.validUntil} AT TIME ZONE 'UTC') > ${now})
         AND (${yaldaRewardCoupons.maxSelections} IS NULL OR ${yaldaRewardCoupons.selectionCount} < ${yaldaRewardCoupons.maxSelections})
       `)
       .for("update");
@@ -2040,45 +2100,14 @@ export const selectYaldaRewardCoupon = async (
     if (afterLock) return { selection: afterLock, ...spinStatus(usage.spinsUsed) };
     if (available.length === 0) return null;
 
-    const groups = [
-      { weight: 120, kinds: ["both5"] },
-      { weight: 120, kinds: ["pot5", "pot5Extra"] },
-      { weight: 100, kinds: ["pot10", "mandoline10"] },
-      { weight: 100, kinds: ["both10"] },
-      { weight: 40, kinds: ["single15"] },
-      { weight: 40, kinds: ["pot15"] },
-      { weight: 40, kinds: ["combo15"] },
-      { weight: 60, kinds: ["mandoline5"] },
-      { weight: 40, kinds: ["mandolineGift"] },
-    ];
-    const availableGroups = groups
-      .map(group => ({
-        ...group,
-        coupons: available.filter(coupon => group.kinds.includes(coupon.rewardKind)),
-      }))
-      .filter(group => group.coupons.length > 0);
-    if (availableGroups.length === 0) return null;
-    const totalGroupWeight = availableGroups.reduce(
-      (total, group) => total + group.weight,
-      0
-    );
-    let remainingGroupWeight = randomInt(totalGroupWeight);
-    let chosenGroup = availableGroups[availableGroups.length - 1];
-    for (const group of availableGroups) {
-      remainingGroupWeight -= group.weight;
-      if (remainingGroupWeight < 0) {
-        chosenGroup = group;
-        break;
-      }
-    }
-
-    const totalCouponWeight = chosenGroup.coupons.reduce(
+    const totalCouponWeight = available.reduce(
       (total, coupon) => total + coupon.selectionWeight,
       0
     );
+    if (totalCouponWeight <= 0) return null;
     let remainingCouponWeight = randomInt(totalCouponWeight);
-    let chosen = chosenGroup.coupons[chosenGroup.coupons.length - 1];
-    for (const coupon of chosenGroup.coupons) {
+    let chosen = available[available.length - 1];
+    for (const coupon of available) {
       remainingCouponWeight -= coupon.selectionWeight;
       if (remainingCouponWeight < 0) {
         chosen = coupon;
@@ -2093,8 +2122,10 @@ export const selectYaldaRewardCoupon = async (
         couponId: chosen.id,
         codeSnapshot: chosen.code,
         rewardKindSnapshot: chosen.rewardKind,
-        marketSnapshot: (["US", "CA", "AU", "DE", "UK"] as const)[randomInt(5)],
+        marketplaceSnapshot: chosen.marketplace,
+        marketSnapshot: market,
         percentOffSnapshot: chosen.percentOff,
+        validFromSnapshot: chosen.validFrom,
         validUntilSnapshot: chosen.validUntil,
       })
       .returning();
@@ -2116,8 +2147,10 @@ export const selectYaldaRewardCoupon = async (
         couponId: updatedCoupon.id,
         code: selection.codeSnapshot,
         rewardKind: selection.rewardKindSnapshot,
+        marketplace: selection.marketplaceSnapshot,
         market: selection.marketSnapshot,
         percentOff: selection.percentOffSnapshot,
+        validFrom: selection.validFromSnapshot,
         validUntil: selection.validUntilSnapshot,
       },
       ...spinStatus(updatedUsage.spinsUsed),
@@ -2134,8 +2167,10 @@ export const getYaldaRewardSelection = async (selectionId: string) => {
       couponId: yaldaRewardSelections.couponId,
       code: yaldaRewardSelections.codeSnapshot,
       rewardKind: yaldaRewardSelections.rewardKindSnapshot,
+      marketplace: yaldaRewardSelections.marketplaceSnapshot,
       market: yaldaRewardSelections.marketSnapshot,
       percentOff: yaldaRewardSelections.percentOffSnapshot,
+      validFrom: yaldaRewardSelections.validFromSnapshot,
       validUntil: yaldaRewardSelections.validUntilSnapshot,
     })
     .from(yaldaRewardSelections)

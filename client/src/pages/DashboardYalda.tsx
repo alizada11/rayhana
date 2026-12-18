@@ -9,6 +9,7 @@ import {
   updateYaldaWheelSpinLimitAdmin,
   type YaldaRewardCoupon,
   type YaldaRewardCouponInput,
+  type YaldaCouponMarketplace,
   type YaldaWheelEmailResult,
 } from "@/lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,6 +18,11 @@ import {
   getYaldaRewardCard,
   type RewardKind,
 } from "@/blackfriday/redesign/data/yalda-wheel/yaldaRewards";
+import {
+  formatYaldaSharedDateTime,
+  fromYaldaSharedDateTimeInput,
+  toYaldaSharedDateTimeInput,
+} from "@/blackfriday/redesign/data/yalda-wheel/marketTimezones";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import axios from "axios";
@@ -30,6 +36,7 @@ const statusClass: Record<string, string> = {
 type CouponFormState = {
   code: string;
   rewardKind: YaldaRewardCouponInput["rewardKind"];
+  marketplace: YaldaCouponMarketplace;
   percentOff: string;
   selectionWeight: string;
   maxSelections: string;
@@ -40,13 +47,14 @@ type CouponFormState = {
 
 const emptyCouponForm: CouponFormState = {
   code: "",
-  rewardKind: "pot5",
+  rewardKind: "both5",
+  marketplace: "AMAZON",
   percentOff: "5",
   selectionWeight: "1",
   maxSelections: "",
   active: false,
-  validFrom: "",
-  validUntil: "",
+  validFrom: "2026-12-21T00:00:00",
+  validUntil: "2026-12-23T00:00:00",
 };
 
 const rewardLabels: Record<YaldaRewardCouponInput["rewardKind"], string> = {
@@ -63,48 +71,70 @@ const rewardLabels: Record<YaldaRewardCouponInput["rewardKind"], string> = {
   pot5Extra: "5% · Pot (alternate)",
 };
 
-const marketLabels: Record<YaldaRewardCoupon["market"], string> = {
-  US: "Amazon US", CA: "Amazon Canada", AU: "Amazon Australia",
-  DE: "Amazon Germany", UK: "Amazon UK",
+const defaultChanceWeight: Record<YaldaRewardCouponInput["rewardKind"], string> = {
+  both5: "1",
+  both10: "40",
+  pot5: "0",
+  mandoline5: "0",
+  pot10: "0",
+  mandoline10: "0",
+  single15: "0",
+  pot15: "38",
+  combo15: "120",
+  mandolineGift: "1",
+  pot5Extra: "0",
 };
 
-const toLocalDateTime = (value: string | null) => {
-  if (!value) return "";
-  const date = new Date(value);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 16);
+const marketplaceLabels: Record<YaldaCouponMarketplace, string> = {
+  AMAZON: "Amazon",
+  SHOPINO24: "Shopino24",
 };
+
+const formatMarketTime = (
+  value: string | null,
+  fallback: string,
+  inclusiveEnd = false
+) =>
+  value
+    ? formatYaldaSharedDateTime(value, "en", inclusiveEnd)
+    : fallback;
 
 const formFromCoupon = (coupon: YaldaRewardCoupon): CouponFormState => ({
-  code: coupon.code,
+  code: coupon.code ?? "",
   rewardKind: coupon.rewardKind,
+  marketplace: coupon.marketplace,
   percentOff: String(coupon.percentOff),
   selectionWeight: String(coupon.selectionWeight),
   maxSelections: coupon.maxSelections === null ? "" : String(coupon.maxSelections),
   active: coupon.active,
-  validFrom: toLocalDateTime(coupon.validFrom),
-  validUntil: toLocalDateTime(coupon.validUntil),
+  validFrom: toYaldaSharedDateTimeInput(coupon.validFrom),
+  validUntil: toYaldaSharedDateTimeInput(coupon.validUntil),
 });
 
-const toCouponInput = (form: CouponFormState): YaldaRewardCouponInput => ({
-  code: form.code.trim().toUpperCase(),
-  rewardKind: form.rewardKind,
-  percentOff: Number(form.percentOff),
-  selectionWeight: Number(form.selectionWeight),
-  maxSelections: form.maxSelections.trim() ? Number(form.maxSelections) : null,
-  active: form.active,
-  validFrom: form.validFrom ? new Date(form.validFrom).toISOString() : null,
-  validUntil: form.validUntil ? new Date(form.validUntil).toISOString() : null,
-});
+const toCouponInput = (form: CouponFormState): YaldaRewardCouponInput | null => {
+  const validFrom = fromYaldaSharedDateTimeInput(form.validFrom);
+  const validUntil = fromYaldaSharedDateTimeInput(form.validUntil);
+  if (validFrom === undefined || validUntil === undefined) return null;
+  return {
+    code: form.rewardKind === "mandolineGift" ? null : form.code.trim().toUpperCase(),
+    rewardKind: form.rewardKind,
+    marketplace: form.marketplace,
+    percentOff: Number(form.percentOff),
+    selectionWeight: Number(form.selectionWeight),
+    maxSelections: form.maxSelections.trim() ? Number(form.maxSelections) : null,
+    active: form.active,
+    validFrom,
+    validUntil,
+  };
+};
 
 const couponSaveError = (error: unknown) => {
   if (axios.isAxiosError<{ error?: string }>(error)) {
     const message = error.response?.data?.error;
     if (message === "Invalid coupon details")
       return "Coupon details are invalid. Check the code, offer, discount, weight, and dates.";
-    if (message === "Coupon code already exists")
-      return "A coupon with this code already exists for that marketplace.";
+    if (message === "Coupon code already exists for this marketplace and offer")
+      return "This coupon code is already assigned to that offer on this marketplace.";
     if (message) return message;
   }
   return "Could not save coupon. Check the code and its terms.";
@@ -186,20 +216,26 @@ export default function DashboardYalda() {
     event.preventDefault();
     if (
       editing?.sample &&
+      form.rewardKind !== "mandolineGift" &&
       form.code.trim().toUpperCase() === editing.code &&
       form.active
     ) {
-      toast.error("Replace the sample with a real Amazon coupon code before activating it.");
+      toast.error("Replace the sample with a real code for the selected marketplace before activating it.");
       return;
     }
-    saveCoupon.mutate(toCouponInput(form));
+    const input = toCouponInput(form);
+    if (!input) {
+      toast.error("Enter a valid local date and time.");
+      return;
+    }
+    saveCoupon.mutate(input);
   };
 
   const confirmDeleteCoupon = (coupon: YaldaRewardCoupon) => {
     const historyWarning = coupon.selectionCount > 0
       ? ` This also permanently deletes its ${coupon.selectionCount} saved spin result${coupon.selectionCount === 1 ? "" : "s"}.`
       : "";
-    if (window.confirm(`Delete coupon ${coupon.code}? This cannot be undone.${historyWarning}`)) {
+    if (window.confirm(`Delete coupon ${coupon.code ?? "Mandoline gift"}? This cannot be undone.${historyWarning}`)) {
       removeCoupon.mutate(coupon.id);
     }
   };
@@ -300,7 +336,7 @@ export default function DashboardYalda() {
                         : getYaldaRewardCard(entry.result as RewardKind, entry.language).scope}
                     </td>
                     <td className="px-4 py-3 font-mono" dir="ltr">{entry.couponCode ?? "—"}</td>
-                    <td className="px-4 py-3">{entry.market ? marketLabels[entry.market as keyof typeof marketLabels] ?? entry.market : "—"}</td>
+                    <td className="px-4 py-3">{entry.marketplace ? marketplaceLabels[entry.marketplace] : "—"}</td>
                     <td className="px-4 py-3 uppercase">{entry.language}</td>
                     <td className="px-4 py-3">{entry.marketingConsent ? "Opted in" : "No"}</td>
                     <td className="px-4 py-3">
@@ -326,9 +362,9 @@ export default function DashboardYalda() {
       <section className="space-y-4 border-t border-border pt-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-xl font-semibold">Yalda Amazon coupons</h3>
+            <h3 className="text-xl font-semibold">Yalda coupons</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Add actual seller-issued codes here. Sample entries are inactive and can’t be awarded.
+              Add seller-issued codes for Amazon or Shopino24. Visitors do not need to choose a marketplace; the wheel selects an eligible offer and shows where it can be used. Mandoline gift rewards do not need a code.
             </p>
           </div>
           <Button onClick={openNewCoupon}>Add coupon</Button>
@@ -340,23 +376,40 @@ export default function DashboardYalda() {
               <h4 className="font-semibold">{editing ? "Edit coupon" : "New coupon"}</h4>
               {editing?.sample && (
                 <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs text-amber-900">
-                  Sample code · replace with an Amazon-issued code
+                  Sample code · replace with a real code for its marketplace
                 </span>
               )}
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="space-y-1 text-sm sm:col-span-2">
-                <span>Amazon coupon code</span>
-                <input
-                  required
-                  minLength={4}
-                  maxLength={128}
-                  pattern="(?:[A-Za-z0-9._]|-)+"
-                  autoCapitalize="characters"
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono"
-                  value={form.code}
-                  onChange={event => setForm(prev => ({ ...prev, code: event.target.value }))}
-                />
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {form.rewardKind === "mandolineGift" ? (
+                <p className="rounded-md bg-muted/60 p-3 text-sm sm:col-span-2">
+                  This gift result has no coupon code. Winners claim it by sending a screenshot to Rayhana.
+                </p>
+              ) : (
+                <label className="space-y-1 text-sm sm:col-span-2">
+                  <span>Coupon code</span>
+                  <input
+                    required
+                    minLength={4}
+                    maxLength={128}
+                    pattern="(?:[A-Za-z0-9._]|-)+"
+                    autoCapitalize="characters"
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono"
+                    value={form.code}
+                    onChange={event => setForm(prev => ({ ...prev, code: event.target.value }))}
+                  />
+                </label>
+              )}
+              <label className="space-y-1 text-sm">
+                <span>Marketplace</span>
+                <select
+                  className="w-full rounded-md border border-input bg-background px-3 py-2"
+                  value={form.marketplace}
+                  onChange={event => setForm(prev => ({ ...prev, marketplace: event.target.value as YaldaCouponMarketplace }))}
+                >
+                  <option value="AMAZON">Amazon</option>
+                  <option value="SHOPINO24">Shopino24</option>
+                </select>
               </label>
               <label className="space-y-1 text-sm">
                 <span>Offer</span>
@@ -366,7 +419,12 @@ export default function DashboardYalda() {
                   onChange={event => {
                     const rewardKind = event.target.value as CouponFormState["rewardKind"];
                     const percentOff = rewardKind === "mandolineGift" ? "0" : rewardKind.includes("15") ? "15" : rewardKind.includes("10") ? "10" : "5";
-                    setForm(prev => ({ ...prev, rewardKind, percentOff }));
+                    setForm(prev => ({
+                      ...prev,
+                      rewardKind,
+                      percentOff,
+                      selectionWeight: defaultChanceWeight[rewardKind],
+                    }));
                   }}
                 >
                   {Object.entries(rewardLabels).map(([value, label]) => (
@@ -389,16 +447,19 @@ export default function DashboardYalda() {
                 </select>
               </label>
               <label className="space-y-1 text-sm">
-                <span>Selection weight</span>
+                <span>Win-chance weight</span>
                 <input
                   required
                   type="number"
-                  min="1"
+                  min="0"
                   max="100000"
                   className="w-full rounded-md border border-input bg-background px-3 py-2"
                   value={form.selectionWeight}
                   onChange={event => setForm(prev => ({ ...prev, selectionWeight: event.target.value }))}
                 />
+                <span className="block text-xs text-muted-foreground">
+                  Relative chance among eligible codes across both marketplaces. A weight of 0 keeps the offer visible but prevents it from being awarded. If the same offer is entered for both marketplaces, split its total weight across those rows.
+                </span>
               </label>
               <label className="space-y-1 text-sm">
                 <span>Maximum selections (blank = unlimited)</span>
@@ -411,23 +472,28 @@ export default function DashboardYalda() {
                 />
               </label>
               <label className="space-y-1 text-sm">
-                <span>Starts at</span>
+                <span>Starts at (Amazon store local time, or Shopino24 Kabul time)</span>
                 <input
                   type="datetime-local"
+                  step="1"
                   className="w-full rounded-md border border-input bg-background px-3 py-2"
                   value={form.validFrom}
                   onChange={event => setForm(prev => ({ ...prev, validFrom: event.target.value }))}
                 />
               </label>
               <label className="space-y-1 text-sm">
-                <span>Expires at</span>
+                <span>Expires at, exclusive (Amazon store local time, or Shopino24 Kabul time)</span>
                 <input
                   type="datetime-local"
+                  step="1"
                   className="w-full rounded-md border border-input bg-background px-3 py-2"
                   value={form.validUntil}
                   onChange={event => setForm(prev => ({ ...prev, validUntil: event.target.value }))}
                 />
               </label>
+            <p className="text-xs text-muted-foreground">
+              Amazon dates use the visitor’s selected Amazon store timezone when available, and US Pacific if none is selected. Shopino24 dates use Kabul time. To include December 22 through 11:59:59 PM, set the expiry to December 23 at 12:00 AM.
+            </p>
             </div>
             <label className="flex items-center gap-2 text-sm">
               <input
@@ -439,11 +505,11 @@ export default function DashboardYalda() {
             </label>
             {editing?.selectionCount ? (
               <p className="text-xs text-muted-foreground">
-                Previous selections keep their original code, offer, and marketplace in the result history.
+                Previous selections keep their original code, offer, marketplace, and validity dates in the result history.
               </p>
             ) : editing?.sample ? (
               <p className="text-xs text-muted-foreground">
-                Replace the sample code with the real Amazon-issued value before saving it as active.
+                Replace the sample with a real code for the selected marketplace before activating it.
               </p>
             ) : null}
             <div className="flex gap-2">
@@ -468,14 +534,15 @@ export default function DashboardYalda() {
           </p>
         ) : coupons.data?.length ? (
           <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full min-w-[980px] text-left text-sm">
+            <table className="w-full min-w-[1050px] text-left text-sm">
               <thead className="bg-muted/70 text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 font-medium">Code</th>
+                  <th className="px-4 py-3 font-medium">Marketplace</th>
                   <th className="px-4 py-3 font-medium">Offer</th>
-                  <th className="px-4 py-3 font-medium">Weight</th>
+                  <th className="px-4 py-3 font-medium">Win-chance weight</th>
                   <th className="px-4 py-3 font-medium">Selections</th>
-                  <th className="px-4 py-3 font-medium">Validity</th>
+                  <th className="px-4 py-3 font-medium">Validity (marketplace local time · end exclusive)</th>
                   <th className="px-4 py-3 font-medium">Status</th>
                   <th className="px-4 py-3 font-medium">Manage</th>
                 </tr>
@@ -484,16 +551,17 @@ export default function DashboardYalda() {
                 {coupons.data.map(coupon => (
                   <tr key={coupon.id} className="border-t border-border">
                     <td className="px-4 py-3 font-mono" dir="ltr">
-                      {coupon.code}
+                      {coupon.code ?? "Gift · no code"}
                       {coupon.sample && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 font-sans text-[11px] text-amber-900">Sample</span>}
                     </td>
+                    <td className="px-4 py-3">{marketplaceLabels[coupon.marketplace]}</td>
                     <td className="px-4 py-3">{rewardLabels[coupon.rewardKind]}</td>
                     <td className="px-4 py-3">{coupon.selectionWeight}</td>
                     <td className="px-4 py-3">{coupon.selectionCount} / {coupon.maxSelections ?? "∞"}</td>
                     <td className="px-4 py-3 text-muted-foreground">
-                      {coupon.validFrom ? new Date(coupon.validFrom).toLocaleDateString() : "Now"}
+                      {formatMarketTime(coupon.validFrom, "No start date")}
                       {" – "}
-                      {coupon.validUntil ? new Date(coupon.validUntil).toLocaleDateString() : "No expiry"}
+                      {formatMarketTime(coupon.validUntil, "No expiry", true)}
                     </td>
                     <td className="px-4 py-3">
                       <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusClass[coupon.active && !coupon.sample ? "sent" : "failed"]}`}>
