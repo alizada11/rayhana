@@ -312,7 +312,7 @@ export const yaldaRewardCopy = {
     spinning: "چرخ در حال انتخاب پیشنهاد شماست…",
     replay: "چرخ را بچرخان",
     replaying: "چرخ در حال چرخش است…",
-    motionNote: "با کلیک، چرخ می‌چرخد؛ پس از توقف، کارت زیر آن می‌آید.",
+    motionNote: "چرخ را بچرخانید و پیشنهاد یلدایی‌تان را ببینید.",
     reducedMotionNote:
       "کاهش حرکت در دستگاه شما روشن است. با انتخاب «چرخ را بچرخان»، چرخش را می‌بینی؛ اگر نمی‌خواهی، «دیدن نتیجه بدون حرکت» را بزن.",
     withoutMotion: "دیدن نتیجه بدون حرکت",
@@ -387,8 +387,7 @@ export const yaldaRewardCopy = {
     spinning: "The wheel is choosing your offer…",
     replay: "Spin the wheel",
     replaying: "The wheel is spinning…",
-    motionNote:
-      "Click to spin. Your card appears below the wheel after it stops.",
+    motionNote: "Spin the wheel to reveal your Yalda offer.",
     reducedMotionNote:
       "Your device requests reduced motion. Choosing “Spin the wheel” plays the spin; choose “Show result without motion” if you prefer no animation.",
     withoutMotion: "Show result without motion",
@@ -463,8 +462,7 @@ export const yaldaRewardCopy = {
     spinning: "څرخ ستا وړاندیز ټاکي…",
     replay: "څرخ وڅرخوه",
     replaying: "څرخ څرخي…",
-    motionNote:
-      "د څرخولـو لپاره کلیک وکړه؛ کارت د څرخ له درېدو وروسته لاندې ښکاري.",
+    motionNote: "څرخ وڅرخوئ او د یلدا ځانګړی وړاندیز مو وګورئ.",
     reducedMotionNote:
       "ستاسې په وسیله کې حرکت کم شوی دی. د «څرخ وڅرخوه» په ټاکلو څرخ څرخي؛ که حرکت نه غواړې، «پایله بې له حرکته وګوره» وټاکه.",
     withoutMotion: "پایله بې له حرکته وګوره",
