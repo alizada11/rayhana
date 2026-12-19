@@ -558,6 +558,23 @@
   border-color: #e0b779;
 }
 
+@media (max-width: 720px) {
+  .dark .yalda-campaign .y-hero-copy {
+    background: #171412;
+  }
+
+  .dark .yalda-campaign .y-hero::before,
+  .dark .yalda-campaign.is-ltr .y-hero::before,
+  .dark .yalda-campaign.is-rtl .y-hero.y-hero::before {
+    background: linear-gradient(
+      180deg,
+      #171412 0%,
+      #171412 48%,
+      #17141200 76%
+    );
+  }
+}
+
 .dark .yalda-campaign .y-hero :is(a, button):focus-visible {
   outline-color: #e0b779;
 }
