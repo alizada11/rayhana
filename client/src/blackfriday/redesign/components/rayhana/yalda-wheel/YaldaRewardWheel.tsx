@@ -33,7 +33,7 @@ import {
 } from "@/lib/api";
 import { yaldaSocialCopy } from "@/blackfriday/redesign/data/yalda-wheel/yaldaSocial";
 import {
-  formatYaldaCouponDateTime,
+  getFixedYaldaCouponValidityWindow,
   fromYaldaMarketDateTimeInput,
   isYaldaAmazonMarket,
 } from "@/blackfriday/redesign/data/yalda-wheel/marketTimezones";
@@ -442,6 +442,11 @@ export function YaldaRewardTicket({
   const code = selection.code;
   const copy = yaldaRewardCopy[language];
   const isGift = kind === "mandolineGift";
+  const validityWindow = getFixedYaldaCouponValidityWindow(
+    selection.marketplace,
+    selection.market,
+    language
+  );
   return (
     <article
       className="y-reward-ticket y-reward-ticket--coupon"
@@ -464,16 +469,8 @@ export function YaldaRewardTicket({
         <p>{isGift ? copy.giftResultWarning : copy.resultWarning}</p>
         <p>{copy.marketLabel}: {yaldaMarketplaceLabel(selection.marketplace)}</p>
         <p>{copy.availability}</p>
-        <p>
-          {copy.validFromLabel}: {selection.validFrom
-            ? formatYaldaCouponDateTime(selection.validFrom, selection.marketplace, selection.market, language)
-            : copy.validNowLabel}
-        </p>
-        <p>
-          {copy.validUntilLabel}: {selection.validUntil
-            ? formatYaldaCouponDateTime(selection.validUntil, selection.marketplace, selection.market, language, true)
-            : copy.noExpiryLabel}
-        </p>
+        <p>{copy.validFromLabel}: {validityWindow.validFrom}</p>
+        <p>{copy.validUntilLabel}: {validityWindow.validUntil}</p>
       </div>
     </article>
   );
@@ -726,16 +723,17 @@ export default function YaldaRewardWheel({
     if (!exposeCode || !mounted.current || !visibleResult) return;
     try {
       if (!wheel.selection?.code) return;
+      const validityWindow = getFixedYaldaCouponValidityWindow(
+        wheel.selection.marketplace,
+        wheel.selection.market,
+        language
+      );
       await downloadYaldaRewardCard({
         ...getYaldaRewardCard(visibleResult, language),
         code: wheel.selection.code,
         market: yaldaMarketplaceLabel(wheel.selection.marketplace),
-        validFrom: wheel.selection.validFrom
-          ? formatYaldaCouponDateTime(wheel.selection.validFrom, wheel.selection.marketplace, wheel.selection.market, language)
-          : null,
-        validUntil: wheel.selection.validUntil
-          ? formatYaldaCouponDateTime(wheel.selection.validUntil, wheel.selection.marketplace, wheel.selection.market, language, true)
-          : null,
+        validFrom: validityWindow.validFrom,
+        validUntil: validityWindow.validUntil,
       });
       setStatus(copy.downloaded);
     } catch {

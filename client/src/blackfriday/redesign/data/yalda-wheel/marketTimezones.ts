@@ -47,6 +47,7 @@ export function formatYaldaMarketDateTime(
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    second: "2-digit",
   }).format(date);
 }
 
@@ -72,7 +73,82 @@ export function formatYaldaCouponDateTime(
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    second: "2-digit",
   }).format(date);
+}
+
+const YALDA_COUPON_VALID_FROM = "2026-12-21T00:00:00";
+// Exclusive midnight keeps the offer valid through 11:59:59 PM on Dec 22.
+const YALDA_COUPON_VALID_UNTIL_EXCLUSIVE = "2026-12-23T00:00:00";
+
+function fromWallTimeInTimeZone(value: string, timeZone: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})$/.exec(value);
+  if (!match) throw new Error("Invalid Yalda coupon wall time");
+  const [year, month, day, hour, minute, second] = match
+    .slice(1)
+    .map(Number) as [number, number, number, number, number, number];
+  const wallTime = new Date(0);
+  wallTime.setUTCFullYear(year, month - 1, day);
+  wallTime.setUTCHours(hour, minute, second, 0);
+  let instant = wallTime.getTime();
+  const formatter = new Intl.DateTimeFormat("en-CA-u-ca-gregory", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const parts = Object.fromEntries(
+      formatter.formatToParts(new Date(instant)).map(part => [part.type, part.value])
+    );
+    const actualAsUtc = Date.UTC(
+      Number(parts.year),
+      Number(parts.month) - 1,
+      Number(parts.day),
+      Number(parts.hour),
+      Number(parts.minute),
+      Number(parts.second)
+    );
+    const difference = wallTime.getTime() - actualAsUtc;
+    if (difference === 0) return new Date(instant).toISOString();
+    instant += difference;
+  }
+  throw new Error("Could not resolve Yalda coupon time zone");
+}
+
+/** Fixed campaign dates displayed independently of coupon row validity fields. */
+export function getFixedYaldaCouponValidityWindow(
+  marketplace: YaldaCouponMarketplace,
+  amazonMarket: YaldaAmazonMarket,
+  language: Language
+): { validFrom: string; validUntil: string } {
+  const timeZone = marketplace === "SHOPINO24"
+    ? "Asia/Kabul"
+    : yaldaMarketTimeZones[amazonMarket];
+  const validFrom = fromWallTimeInTimeZone(YALDA_COUPON_VALID_FROM, timeZone);
+  const validUntil = fromWallTimeInTimeZone(
+    YALDA_COUPON_VALID_UNTIL_EXCLUSIVE,
+    timeZone
+  );
+  return {
+    validFrom: formatYaldaCouponDateTime(
+      validFrom,
+      marketplace,
+      amazonMarket,
+      language
+    ),
+    validUntil: formatYaldaCouponDateTime(
+      validUntil,
+      marketplace,
+      amazonMarket,
+      language,
+      true
+    ),
+  };
 }
 
 function getYaldaMarketDateParts(date: Date, market: YaldaAmazonMarket) {

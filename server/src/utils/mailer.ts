@@ -99,6 +99,80 @@ const yaldaMarketplace: Record<"en" | "fa" | "ps", Record<string, string>> = {
   },
 };
 
+const yaldaAmazonMarketTimeZones: Record<string, string> = {
+  US: "America/Los_Angeles",
+  CA: "America/Toronto",
+  AU: "Australia/Sydney",
+  DE: "Europe/Berlin",
+  UK: "Europe/London",
+  BE: "Europe/Brussels",
+  NL: "Europe/Amsterdam",
+  IT: "Europe/Rome",
+  SE: "Europe/Stockholm",
+};
+
+const yaldaWallTimeInstant = (value: string, timeZone: string): Date => {
+  const [year, month, day, hour, minute, second] = value.split(/[-T:]/).map(Number);
+  const wallTime = Date.UTC(year, month - 1, day, hour, minute, second);
+  let instant = wallTime;
+  const formatter = new Intl.DateTimeFormat("en-CA-u-ca-gregory", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const parts = Object.fromEntries(
+      formatter.formatToParts(new Date(instant)).map(part => [part.type, part.value])
+    );
+    const representedAsUtc = Date.UTC(
+      Number(parts.year),
+      Number(parts.month) - 1,
+      Number(parts.day),
+      Number(parts.hour),
+      Number(parts.minute),
+      Number(parts.second)
+    );
+    const difference = wallTime - representedAsUtc;
+    if (difference === 0) return new Date(instant);
+    instant += difference;
+  }
+  throw new Error("Could not resolve the Yalda coupon timezone");
+};
+
+const yaldaCampaignValidityWindow = (
+  marketplace: string,
+  market: string,
+  language: "en" | "fa" | "ps"
+) => {
+  const timeZone = marketplace === "SHOPINO24"
+    ? "Asia/Kabul"
+    : yaldaAmazonMarketTimeZones[market] || yaldaAmazonMarketTimeZones.US;
+  const start = yaldaWallTimeInstant("2026-12-21T00:00:00", timeZone);
+  const end = yaldaWallTimeInstant("2026-12-23T00:00:00", timeZone);
+  end.setUTCSeconds(end.getUTCSeconds() - 1);
+  const locale = language === "fa"
+    ? "fa-AF-u-ca-gregory"
+    : language === "ps"
+      ? "ps-AF-u-ca-gregory"
+      : "en-US";
+  const formatter = new Intl.DateTimeFormat(locale, {
+    calendar: "gregory",
+    timeZone,
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+  return { start: formatter.format(start), end: formatter.format(end) };
+};
+
 const emailEscape = (value: string) =>
   value.replace(/[&<>"']/g, char => ({
     "&": "&amp;",
@@ -120,6 +194,7 @@ export const sendYaldaWheelResultEmail = async ({
   code,
   rewardKind,
   marketplace,
+  market,
   percentOff,
   language,
 }: {
@@ -127,6 +202,7 @@ export const sendYaldaWheelResultEmail = async ({
   code: string | null;
   rewardKind: string;
   marketplace: string;
+  market: string;
   percentOff: number;
   language: "en" | "fa" | "ps";
 }) => {
@@ -138,6 +214,7 @@ export const sendYaldaWheelResultEmail = async ({
   if (!isCampaignEmailConfigured())
     throw new Error("Campaign email is not configured");
   const rtl = language !== "en";
+  const align = rtl ? "right" : "left";
   const title = isGift
     ? language === "fa"
       ? "هدیهٔ ماندولین یلدای ریحانه"
@@ -187,12 +264,28 @@ export const sendYaldaWheelResultEmail = async ({
   const storeUrl = new URL(`/${language}/yalda`, frontendBase);
   storeUrl.hash = "yalda-stores";
   const discount = percentOff > 0 ? `${percentOff}%` : "";
+  const campaignValidity = yaldaCampaignValidityWindow(
+    marketplace,
+    market,
+    language
+  );
+  const validFromLabel = language === "fa"
+    ? "اعتبار از"
+    : language === "ps"
+      ? "اعتبار له"
+      : "Valid from";
+  const validUntilLabel = language === "fa"
+    ? "اعتبار تا"
+    : language === "ps"
+      ? "اعتبار تر"
+      : "Valid until";
+  const validityText = `${validFromLabel}: ${campaignValidity.start}\n${validUntilLabel}: ${campaignValidity.end}`;
+  const validityHtml = `<p style="margin:16px 0;padding:12px 14px;border:1px solid #e7d3b8;border-radius:10px;background:#fffaf3;text-align:${align};font-size:13px;line-height:1.9;color:#49352d">${emailEscape(validFromLabel)}: ${emailEscape(campaignValidity.start)}<br>${emailEscape(validUntilLabel)}: ${emailEscape(campaignValidity.end)}</p>`;
   const plainText = isGift
-    ? `${title}\n${resultLabel}: ${scope}\n${marketLabel}: ${marketName}\n\n${giftInstructions}\nWhatsApp: ${whatsappUrl}\nEmail: ${supportEmail}`
-    : `${title}\n${resultLabel}: ${scope}${discount ? `\n${discount}` : ""}\n${marketLabel}: ${marketName}\n${couponLabel}: ${code}\n\n${conditions}\n\n${storePrompt}\n${storeUrl.toString()}`;
-  const align = rtl ? "right" : "left";
+    ? `${title}\n${resultLabel}: ${scope}\n${marketLabel}: ${marketName}\n${validityText}\n\n${giftInstructions}\nWhatsApp: ${whatsappUrl}\nEmail: ${supportEmail}`
+    : `${title}\n${resultLabel}: ${scope}${discount ? `\n${discount}` : ""}\n${marketLabel}: ${marketName}\n${couponLabel}: ${code}\n${validityText}\n\n${conditions}\n\n${storePrompt}\n${storeUrl.toString()}`;
   const contentHtml = isGift
-    ? `<p style="margin:18px 0 24px;padding:14px 16px;border-inline-start:3px solid #c9a45c;background:#fbf6ed;text-align:${align};font-size:14px;line-height:1.8;color:#725d53">${emailEscape(giftInstructions)}</p>
+    ? `${validityHtml}<p style="margin:18px 0 24px;padding:14px 16px;border-inline-start:3px solid #c9a45c;background:#fbf6ed;text-align:${align};font-size:14px;line-height:1.8;color:#725d53">${emailEscape(giftInstructions)}</p>
        <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center"><tr><td bgcolor="#8f1538" style="border-radius:999px;text-align:center">
          <a href="${emailEscape(whatsappUrl)}" style="display:inline-block;padding:14px 26px;border:1px solid #8f1538;border-radius:999px;color:#fff8ee;text-decoration:none;font-size:15px;font-weight:bold">${emailEscape(whatsappLabel)}</a>
        </td></tr></table>
@@ -205,6 +298,7 @@ export const sendYaldaWheelResultEmail = async ({
            <div dir="ltr" style="margin-top:8px;padding:15px 12px;border:1px dashed #b88d55;border-radius:9px;background:#fffaf3;text-align:center;font-family:Consolas,'Courier New',monospace;font-size:24px;line-height:1.35;letter-spacing:1.5px;font-weight:bold;color:#351c18;overflow-wrap:anywhere">${emailEscape(code!)}</div>
          </td></tr>
        </table>
+       ${validityHtml}
        <p style="margin:18px 0 24px;padding:14px 16px;border-inline-start:3px solid #c9a45c;background:#fbf6ed;text-align:${align};font-size:13px;line-height:1.8;color:#725d53">${emailEscape(conditions)}</p>
        <p style="margin:0 0 16px;text-align:${align};font-size:14px;line-height:1.8;color:#49352d">${emailEscape(storePrompt)}</p>
        <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center"><tr><td bgcolor="#8f1538" style="border-radius:999px;text-align:center">
