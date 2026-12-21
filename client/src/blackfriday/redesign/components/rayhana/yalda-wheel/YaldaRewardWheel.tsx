@@ -21,7 +21,10 @@ import { type Language } from "@/blackfriday/redesign/data/yalda-wheel/catalog";
 import { createYaldaWheelSound } from "@/blackfriday/redesign/lib/yaldaWheelSound";
 import type { HafezFortune } from "@/blackfriday/redesign/data/yalda-wheel/hafezFortunes";
 import YaldaSharePanel from "./YaldaSharePanel";
-import { yaldaEmailCopy, type YaldaEmailPreference } from "@/blackfriday/redesign/data/yalda-wheel/yaldaEmail";
+import {
+  yaldaEmailCopy,
+  type YaldaEmailPreference,
+} from "@/blackfriday/redesign/data/yalda-wheel/yaldaEmail";
 import {
   deliverYaldaWheelResult,
   getYaldaCouponAvailability,
@@ -64,7 +67,7 @@ type RewardPhase =
   | "complete"
   | "noCoupons"
   | "limitReached"
-  | "unavailable"
+  | "unavailable";
 type RewardState = {
   phase: RewardPhase;
   selected: RewardKind | null;
@@ -111,10 +114,13 @@ function readSavedSelection(): YaldaRewardSelection | null {
       (value.code !== null && typeof value.code !== "string") ||
       typeof value.rewardKind !== "string" ||
       !isYaldaAmazonMarket(value.market) ||
-      (value.marketplace != null && value.marketplace !== "AMAZON" && value.marketplace !== "SHOPINO24") ||
+      (value.marketplace != null &&
+        value.marketplace !== "AMAZON" &&
+        value.marketplace !== "SHOPINO24") ||
       (value.validFrom != null && typeof value.validFrom !== "string") ||
       (value.validUntil != null && typeof value.validUntil !== "string")
-    ) return null;
+    )
+      return null;
     const hasOldYaldaValidity =
       !value.validFrom ||
       value.validUntil === "2026-12-31T00:00:00.000Z" ||
@@ -140,7 +146,10 @@ function readSavedSelection(): YaldaRewardSelection | null {
         return corrected;
       }
     }
-    return { ...value, marketplace: value.marketplace ?? "AMAZON" } as YaldaRewardSelection;
+    return {
+      ...value,
+      marketplace: value.marketplace ?? "AMAZON",
+    } as YaldaRewardSelection;
   } catch {
     return null;
   }
@@ -148,17 +157,18 @@ function readSavedSelection(): YaldaRewardSelection | null {
 
 function saveSelection(selection: YaldaRewardSelection) {
   try {
-    window.localStorage.setItem(YALDA_REWARD_STORAGE_KEY, JSON.stringify(selection));
+    window.localStorage.setItem(
+      YALDA_REWARD_STORAGE_KEY,
+      JSON.stringify(selection)
+    );
   } catch {
     // Keep the result available for the current page even if browser storage is blocked.
   }
 }
 
-function ensureRewardSegment(
-  segments: YaldaWheelSegment[],
-  kind: RewardKind
-) {
-  if (segments.some(segment => segment.rewardKinds.includes(kind))) return segments;
+function ensureRewardSegment(segments: YaldaWheelSegment[], kind: RewardKind) {
+  if (segments.some(segment => segment.rewardKinds.includes(kind)))
+    return segments;
   const fallback = createYaldaWheelSegments({}, { includeKind: kind }).find(
     segment => segment.rewardKinds.includes(kind)
   );
@@ -167,10 +177,13 @@ function ensureRewardSegment(
 
 function newWheelRequestId(): string {
   const cryptoApi = globalThis.crypto;
-  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
+  if (typeof cryptoApi?.randomUUID === "function")
+    return cryptoApi.randomUUID();
   const bytes = new Uint8Array(16);
   if (cryptoApi?.getRandomValues) cryptoApi.getRandomValues(bytes);
-  else for (let index = 0; index < bytes.length; index++) bytes[index] = Math.floor(Math.random() * 256);
+  else
+    for (let index = 0; index < bytes.length; index++)
+      bytes[index] = Math.floor(Math.random() * 256);
   bytes[6] = (bytes[6] & 0x0f) | 0x40;
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
   const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0"));
@@ -205,9 +218,16 @@ export function useYaldaRewardWheel(
           : error instanceof YaldaIpSpinLimitError
             ? "limitReached"
             : "unavailable",
-      spinLimit: error instanceof YaldaIpSpinLimitError ? error.spinLimit : state.spinLimit,
-      spinsUsed: error instanceof YaldaIpSpinLimitError ? error.spinsUsed : state.spinsUsed,
-      spinsRemaining: error instanceof YaldaIpSpinLimitError ? 0 : state.spinsRemaining,
+      spinLimit:
+        error instanceof YaldaIpSpinLimitError
+          ? error.spinLimit
+          : state.spinLimit,
+      spinsUsed:
+        error instanceof YaldaIpSpinLimitError
+          ? error.spinsUsed
+          : state.spinsUsed,
+      spinsRemaining:
+        error instanceof YaldaIpSpinLimitError ? 0 : state.spinsRemaining,
       segments: state.segments.length
         ? state.segments
         : createYaldaWheelSegments({}),
@@ -224,10 +244,13 @@ export function useYaldaRewardWheel(
         if (!active()) return;
         const savedSelection = readSavedSelection();
         if (savedSelection) {
-          const segments = createYaldaWheelSegments({}, {
-            includeKind: savedSelection.rewardKind,
-            configuredKinds: availability.configuredKinds,
-          });
+          const segments = createYaldaWheelSegments(
+            {},
+            {
+              includeKind: savedSelection.rewardKind,
+              configuredKinds: availability.configuredKinds,
+            }
+          );
           const selectedSegmentIndex = segments.findIndex(segment =>
             segment.rewardKinds.includes(savedSelection.rewardKind)
           );
@@ -257,9 +280,12 @@ export function useYaldaRewardWheel(
             : availability.spinsRemaining > 0
               ? "ready"
               : "limitReached",
-          segments: createYaldaWheelSegments({}, {
-            configuredKinds: availability.configuredKinds,
-          }),
+          segments: createYaldaWheelSegments(
+            {},
+            {
+              configuredKinds: availability.configuredKinds,
+            }
+          ),
           spinLimit: availability.spinLimit,
           spinsUsed: availability.spinsUsed,
           spinsRemaining: availability.spinsRemaining,
@@ -352,9 +378,18 @@ export function useYaldaRewardWheel(
     inFlight.current = true;
     const revision = ++generation.current;
     const active = () => mounted.current && revision === generation.current;
-    commit({ ...state, phase: "loading", selected: null, selection: null, reveal: false });
+    commit({
+      ...state,
+      phase: "loading",
+      selected: null,
+      selection: null,
+      reveal: false,
+    });
     try {
-      const result = await requestYaldaRewardSelection(newWheelRequestId(), activeMarket);
+      const result = await requestYaldaRewardSelection(
+        newWheelRequestId(),
+        activeMarket
+      );
       if (!active()) return false;
       saveSelection(result.selection);
       animate(result.selection, requestMotion, skipMotion, {
@@ -368,13 +403,15 @@ export function useYaldaRewardWheel(
       return false;
     }
   }
-    return { ...state, spin };
+  return { ...state, spin };
 }
 
 /**
  * Rasterize the standalone card artwork before downloading so it opens as a common PNG image.
  */
-export async function downloadYaldaRewardCard(card: YaldaRewardCard): Promise<void> {
+export async function downloadYaldaRewardCard(
+  card: YaldaRewardCard
+): Promise<void> {
   const urlApi = globalThis.URL;
   if (
     typeof document === "undefined" ||
@@ -394,7 +431,8 @@ export async function downloadYaldaRewardCard(card: YaldaRewardCard): Promise<vo
     const image = new Image();
     await new Promise<void>((resolve, reject) => {
       image.onload = () => resolve();
-      image.onerror = () => reject(new Error("Coupon card image could not be rendered"));
+      image.onerror = () =>
+        reject(new Error("Coupon card image could not be rendered"));
       image.src = svgUrl;
     });
 
@@ -406,7 +444,8 @@ export async function downloadYaldaRewardCard(card: YaldaRewardCard): Promise<vo
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
     const pngBlob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
-        value => value ? resolve(value) : reject(new Error("PNG encoding failed")),
+        value =>
+          value ? resolve(value) : reject(new Error("PNG encoding failed")),
         "image/png"
       );
     });
@@ -448,9 +487,7 @@ export function YaldaRewardTicket({
     language
   );
   return (
-    <article
-      className="y-reward-ticket y-reward-ticket--coupon"
-    >
+    <article className="y-reward-ticket y-reward-ticket--coupon">
       <div className="y-reward-ticket-head">
         <span>RAYHANA</span>
         <span className="y-reward-ticket-stamp">{copy.resultLabel}</span>
@@ -467,10 +504,16 @@ export function YaldaRewardTicket({
       )}
       <div className="y-reward-ticket-footer">
         <p>{isGift ? copy.giftResultWarning : copy.resultWarning}</p>
-        <p>{copy.marketLabel}: {yaldaMarketplaceLabel(selection.marketplace)}</p>
+        <p>
+          {copy.marketLabel}: {yaldaMarketplaceLabel(selection.marketplace)}
+        </p>
         <p>{copy.availability}</p>
-        <p>{copy.validFromLabel}: {validityWindow.validFrom}</p>
-        <p>{copy.validUntilLabel}: {validityWindow.validUntil}</p>
+        <p>
+          {copy.validFromLabel}: {validityWindow.validFrom}
+        </p>
+        <p>
+          {copy.validUntilLabel}: Dec 23, 2026, 11:59:59 PM
+        </p>
       </div>
     </article>
   );
@@ -528,7 +571,9 @@ export default function YaldaRewardWheel({
   const [reducedMotion, setReducedMotion] = useState(false);
   const [acceptedCycle, setAcceptedCycle] = useState(0);
   const [showCodeOnScreen, setShowCodeOnScreen] = useState(false);
-  const [deliveryStatus, setDeliveryStatus] = useState<"pending" | "sent" | "failed" | null>(null);
+  const [deliveryStatus, setDeliveryStatus] = useState<
+    "pending" | "sent" | "failed" | null
+  >(null);
   const [deliveryRetry, setDeliveryRetry] = useState(0);
   const deliveryAttempted = useRef("");
   const visibleResult = wheel.phase === "complete" ? wheel.selected : null;
@@ -539,7 +584,8 @@ export default function YaldaRewardWheel({
   const mounted = useRef(false);
   const revision = useRef(0);
   const copyLock = useRef(false);
-  const code = visibleResult && !isGift ? wheel.selection?.code ?? null : null;
+  const code =
+    visibleResult && !isGift ? (wheel.selection?.code ?? null) : null;
   const spinning = wheel.phase === "spinning";
   const resultRef = useRef<HTMLDivElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
@@ -613,7 +659,13 @@ export default function YaldaRewardWheel({
     })
       .then(result => setDeliveryStatus(result.sent ? "sent" : "failed"))
       .catch(() => setDeliveryStatus("failed"));
-  }, [visibleResult, wheel.selection, deliveryPreference, language, deliveryRetry]);
+  }, [
+    visibleResult,
+    wheel.selection,
+    deliveryPreference,
+    language,
+    deliveryRetry,
+  ]);
 
   useEffect(() => {
     const previousPhase = soundPhase.current;
@@ -747,17 +799,20 @@ export default function YaldaRewardWheel({
         ? copy.spinning
         : wheel.phase === "noCoupons"
           ? copy.noActiveCoupons
-        : wheel.phase === "limitReached"
-          ? copy.spinLimitReached
-        : wheel.phase === "unavailable"
-          ? copy.unavailable
-          : wheel.phase === "ready" || wheel.phase === "complete"
-            ? wheel.spinsRemaining > 0
-              ? language === "fa" && wheel.spinsRemaining === 1
-                ? copy.spinsRemainingOne
-                : copy.spinsRemaining.replace("{count}", rewardFormatNumber(wheel.spinsRemaining, language))
-              : copy.spinLimitReached
-            : "";
+          : wheel.phase === "limitReached"
+            ? copy.spinLimitReached
+            : wheel.phase === "unavailable"
+              ? copy.unavailable
+              : wheel.phase === "ready" || wheel.phase === "complete"
+                ? wheel.spinsRemaining > 0
+                  ? language === "fa" && wheel.spinsRemaining === 1
+                    ? copy.spinsRemainingOne
+                    : copy.spinsRemaining.replace(
+                        "{count}",
+                        rewardFormatNumber(wheel.spinsRemaining, language)
+                      )
+                  : copy.spinLimitReached
+                : "";
 
   return (
     <section
@@ -837,10 +892,7 @@ export default function YaldaRewardWheel({
                 strokeWidth="2"
               />
               {wheel.segments.map((segment, index) => (
-                <g
-                  key={segment.id}
-                  data-reward={segment.id}
-                >
+                <g key={segment.id} data-reward={segment.id}>
                   <path
                     d={rewardSectorPath(index, wheel.segments)}
                     fill={segment.fill}
@@ -907,7 +959,11 @@ export default function YaldaRewardWheel({
           className="y-reward-spin"
           type="button"
           onClick={() => startSpin(true)}
-          disabled={copying || (wheel.phase !== "ready" && wheel.phase !== "complete") || wheel.spinsRemaining <= 0}
+          disabled={
+            copying ||
+            (wheel.phase !== "ready" && wheel.phase !== "complete") ||
+            wheel.spinsRemaining <= 0
+          }
           aria-describedby={`${warningId} ${motionNoteId}`}
         >
           {visibleResult ? (
@@ -940,8 +996,13 @@ export default function YaldaRewardWheel({
                 showCode={exposeCode}
               />
               {isGift && (
-                <section className="y-reward-gift-claim" aria-labelledby={`${id}-gift-claim`}>
-                  <h3 className="font-sans" id={`${id}-gift-claim`}>{copy.giftClaimTitle}</h3>
+                <section
+                  className="y-reward-gift-claim"
+                  aria-labelledby={`${id}-gift-claim`}
+                >
+                  <h3 className="font-sans" id={`${id}-gift-claim`}>
+                    {copy.giftClaimTitle}
+                  </h3>
                   <p>{copy.giftClaimInstructions}</p>
                   <div className="y-reward-card-actions">
                     <a
@@ -984,12 +1045,20 @@ export default function YaldaRewardWheel({
                     )}
                     <span>
                       {deliveryStatus === "pending"
-                        ? isGift ? deliveryCopy.giftDeliveryPending : deliveryCopy.deliveryPending
+                        ? isGift
+                          ? deliveryCopy.giftDeliveryPending
+                          : deliveryCopy.deliveryPending
                         : deliveryStatus === "sent"
-                          ? isGift ? deliveryCopy.giftDeliverySent : deliveryCopy.deliverySent
+                          ? isGift
+                            ? deliveryCopy.giftDeliverySent
+                            : deliveryCopy.deliverySent
                           : deliveryStatus === "failed"
-                            ? isGift ? deliveryCopy.giftDeliveryFailed : deliveryCopy.deliveryFailed
-                            : isGift ? deliveryCopy.giftDeliveryPending : deliveryCopy.deliveryPending}
+                            ? isGift
+                              ? deliveryCopy.giftDeliveryFailed
+                              : deliveryCopy.deliveryFailed
+                            : isGift
+                              ? deliveryCopy.giftDeliveryPending
+                              : deliveryCopy.deliveryPending}
                     </span>
                   </p>
                   {!isGift && (
