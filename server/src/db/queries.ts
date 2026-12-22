@@ -1792,7 +1792,10 @@ export const getYaldaWheelEmailResultBySelectionId = async (
     where: eq(yaldaWheelEmailResults.selectionId, selectionId),
   });
 
-export const listYaldaWheelEmailResults = async () =>
+export const listYaldaWheelEmailResults = async (
+  limit = 50,
+  offset = 0
+) =>
   db
     .select({
       id: yaldaWheelEmailResults.id,
@@ -1814,7 +1817,15 @@ export const listYaldaWheelEmailResults = async () =>
       eq(yaldaWheelEmailResults.selectionId, yaldaRewardSelections.id)
     )
     .orderBy(desc(yaldaWheelEmailResults.createdAt))
-    .limit(500);
+    .limit(limit)
+    .offset(offset);
+
+export const countYaldaWheelEmailResults = async () => {
+  const [row] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(yaldaWheelEmailResults);
+  return Number(row?.count ?? 0);
+};
 
 const ensureYaldaWheelSettings = async () => {
   await db

@@ -1166,9 +1166,19 @@ export const deliverYaldaWheelResult = async (payload: {
   return data as { sent: boolean; alreadySent?: boolean };
 };
 
-export const getYaldaWheelEmailResultsAdmin = async () => {
-  const { data } = await api.get("/yalda-wheel-email/admin/results");
-  return data as YaldaWheelEmailResult[];
+export const getYaldaWheelEmailResultsAdmin = async ({
+  page = 1,
+  pageSize = 25,
+}: { page?: number; pageSize?: number } = {}) => {
+  const { data } = await api.get("/yalda-wheel-email/admin/results", {
+    params: { page, pageSize },
+  });
+  return data as {
+    items: YaldaWheelEmailResult[];
+    total: number;
+    page: number;
+    pageSize: number;
+  };
 };
 
 export const getWorldCupPredictionsAdmin = async () => {

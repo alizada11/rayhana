@@ -13,7 +13,14 @@ import {
   type YaldaWheelEmailResult,
 } from "@/lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, RefreshCw, Trash2 } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Loader2,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
 import {
   getYaldaRewardCard,
   type RewardKind,
@@ -142,6 +149,8 @@ const couponSaveError = (error: unknown) => {
 
 export default function DashboardYalda() {
   const queryClient = useQueryClient();
+  const [resultsPage, setResultsPage] = useState(1);
+  const [exportingEmails, setExportingEmails] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<YaldaRewardCoupon | null>(null);
   const [form, setForm] = useState<CouponFormState>(emptyCouponForm);
@@ -166,9 +175,58 @@ export default function DashboardYalda() {
     onError: () => toast.error("Could not save the Yalda spin limit"),
   });
   const results = useQuery({
-    queryKey: ["dashboard", "yalda-wheel-email-results"],
-    queryFn: getYaldaWheelEmailResultsAdmin,
+    queryKey: ["dashboard", "yalda-wheel-email-results", resultsPage],
+    queryFn: () => getYaldaWheelEmailResultsAdmin({ page: resultsPage }),
   });
+  const resultsPageSize = results.data?.pageSize ?? 25;
+  const resultsTotal = results.data?.total ?? 0;
+  const resultsPageCount = Math.max(1, Math.ceil(resultsTotal / resultsPageSize));
+
+  const exportEmails = async () => {
+    if (exportingEmails) return;
+    setExportingEmails(true);
+    try {
+      const firstPage = await getYaldaWheelEmailResultsAdmin({ page: 1, pageSize: 100 });
+      const entries = [...firstPage.items];
+      for (let page = 2; page <= Math.ceil(firstPage.total / firstPage.pageSize); page++) {
+        const nextPage = await getYaldaWheelEmailResultsAdmin({
+          page,
+          pageSize: firstPage.pageSize,
+        });
+        entries.push(...nextPage.items);
+      }
+      const csvCell = (value: string | number | boolean | null) => {
+        let text = value == null ? "" : String(value);
+        if (/^\s*[=+\-@]/.test(text)) text = `'${text}`;
+        return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+      };
+      const rows = [
+        ["Email", "Wheel result", "Coupon code", "Marketplace", "Language", "Newsletter", "Delivery", "Received"],
+        ...entries.map(entry => [
+          entry.email,
+          entry.result,
+          entry.couponCode,
+          entry.marketplace ? marketplaceLabels[entry.marketplace] : entry.market,
+          entry.language,
+          entry.marketingConsent ? "Opted in" : "No",
+          entry.deliveryStatus,
+          entry.createdAt,
+        ]),
+      ];
+      const csv = `\uFEFF${rows.map(row => row.map(csvCell).join(",")).join("\r\n")}`;
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `yalda-wheel-emails-${new Date().toISOString().slice(0, 10)}.csv`;
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      toast.success(`Exported ${entries.length} Yalda email records`);
+    } catch {
+      toast.error("Could not export Yalda email records");
+    } finally {
+      setExportingEmails(false);
+    }
+  };
   const coupons = useQuery({
     queryKey: ["dashboard", "yalda-reward-coupons"],
     queryFn: getYaldaRewardCouponsAdmin,
@@ -294,13 +352,23 @@ export default function DashboardYalda() {
           <div>
             <h3 className="text-xl font-semibold">Yalda wheel result emails</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Latest email delivery requests. Up to 500 records are shown.
+              Browse email delivery requests or export all records as a CSV that opens in Excel.
             </p>
           </div>
-          <Button variant="outline" onClick={() => void results.refetch()} disabled={results.isFetching}>
-            {results.isFetching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
-            Refresh
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              onClick={() => void exportEmails()}
+              disabled={exportingEmails || resultsTotal === 0}
+            >
+              {exportingEmails ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+              Export CSV
+            </Button>
+            <Button variant="outline" onClick={() => void results.refetch()} disabled={results.isFetching}>
+              {results.isFetching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+              Refresh
+            </Button>
+          </div>
         </div>
 
         {results.isLoading ? (
@@ -311,9 +379,10 @@ export default function DashboardYalda() {
           <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
             Could not load Yalda result emails. Refresh to try again.
           </p>
-        ) : results.data?.length ? (
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full min-w-[940px] text-left text-sm">
+        ) : results.data?.items.length ? (
+          <>
+            <div className="overflow-x-auto rounded-lg border border-border">
+              <table className="w-full min-w-[940px] text-left text-sm">
               <thead className="bg-muted/70 text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 font-medium">Email</th>
@@ -327,7 +396,7 @@ export default function DashboardYalda() {
                 </tr>
               </thead>
               <tbody>
-                {results.data.map((entry: YaldaWheelEmailResult) => (
+                {results.data.items.map((entry: YaldaWheelEmailResult) => (
                   <tr key={entry.id} className="border-t border-border">
                     <td className="px-4 py-3" dir="ltr">{entry.email}</td>
                     <td className="px-4 py-3">
@@ -350,8 +419,34 @@ export default function DashboardYalda() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+              </table>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">
+                {resultsTotal} records · Page {resultsPage} of {resultsPageCount}
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={resultsPage <= 1 || results.isFetching}
+                  onClick={() => setResultsPage(page => Math.max(1, page - 1))}
+                >
+                  <ChevronLeft className="mr-1 h-4 w-4" /> Previous
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={resultsPage >= resultsPageCount || results.isFetching}
+                  onClick={() => setResultsPage(page => Math.min(resultsPageCount, page + 1))}
+                >
+                  Next <ChevronRight className="ml-1 h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </>
         ) : (
           <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
             No Yalda result emails yet.

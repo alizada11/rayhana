@@ -95,9 +95,18 @@ export const deliverResult = async (req: Request, res: Response) => {
   }
 };
 
-export const listResults = async (_req: Request, res: Response) => {
+export const listResults = async (req: Request, res: Response) => {
   try {
-    res.status(200).json(await queries.listYaldaWheelEmailResults());
+    const page = Math.max(1, Number.parseInt(String(req.query.page ?? "1"), 10) || 1);
+    const pageSize = Math.min(
+      100,
+      Math.max(1, Number.parseInt(String(req.query.pageSize ?? "25"), 10) || 25)
+    );
+    const [items, total] = await Promise.all([
+      queries.listYaldaWheelEmailResults(pageSize, (page - 1) * pageSize),
+      queries.countYaldaWheelEmailResults(),
+    ]);
+    res.status(200).json({ items, total, page, pageSize });
   } catch (error) {
     console.error("Error listing Yalda wheel email results", error);
     res.status(500).json({ error: "Failed to fetch Yalda results" });
