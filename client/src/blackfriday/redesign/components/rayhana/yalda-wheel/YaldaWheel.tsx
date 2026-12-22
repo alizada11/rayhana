@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, BookOpen, Check, Gift, RotateCw } from "lucide-r
 import YaldaRewardWheel from "./YaldaRewardWheel";
 import YaldaExperienceDialog from "./YaldaExperienceDialog";
 import YaldaEmailForm from "./YaldaEmailForm";
+import YaldaSharePanel from "./YaldaSharePanel";
 import { yaldaEmailCopy, type YaldaEmailPreference } from "@/blackfriday/redesign/data/yalda-wheel/yaldaEmail";
 import type { Language } from "@/blackfriday/redesign/data/yalda-wheel/catalog";
 import type { YaldaAmazonMarket } from "@/lib/api";
@@ -672,6 +673,11 @@ export default function YaldaWheel({
                   key={selected.id}
                   fortune={selected}
                   language={language}
+                />
+                <YaldaSharePanel
+                  fortune={selected}
+                  language={language}
+                  hideProductsAction
                 />
                 <div className="y-wheel-reward-gateway">
                   <p>{copy.rewardIntro}</p>

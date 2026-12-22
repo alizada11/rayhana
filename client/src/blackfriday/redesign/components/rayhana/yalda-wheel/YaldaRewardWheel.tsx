@@ -512,7 +512,7 @@ export function YaldaRewardTicket({
           {copy.validFromLabel}: {validityWindow.validFrom}
         </p>
         <p>
-          {copy.validUntilLabel}: Dec 23, 2026, 11:59:59 PM
+          {copy.validUntilLabel}: {validityWindow.validUntil}
         </p>
       </div>
     </article>

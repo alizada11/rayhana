@@ -78,8 +78,8 @@ export function formatYaldaCouponDateTime(
 }
 
 const YALDA_COUPON_VALID_FROM = "2026-12-21T00:00:00";
-// Exclusive midnight keeps the offer valid through 11:59:59 PM on Dec 22.
-const YALDA_COUPON_VALID_UNTIL_EXCLUSIVE = "2026-12-23T00:00:00";
+// Exclusive midnight keeps the offer valid through 11:59:59 PM on Dec 23.
+const YALDA_COUPON_VALID_UNTIL_EXCLUSIVE = "2026-12-24T00:00:00";
 
 function fromWallTimeInTimeZone(value: string, timeZone: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})$/.exec(value);
