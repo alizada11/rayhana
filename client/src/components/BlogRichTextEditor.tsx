@@ -18,6 +18,7 @@ import {
   Heading3,
   Link as LinkIcon,
   Image as ImageIcon,
+  Images,
   Table2,
   Rows3,
   Columns3,
@@ -29,20 +30,35 @@ import {
 } from "lucide-react";
 import api from "@/lib/axios";
 import { useRef, useState } from "react";
+import MediaPicker from "@/components/MediaPicker";
 
 type BlogRichTextEditorProps = {
   value: string;
   placeholder?: string;
+  imageAltPrompt?: string;
+  imageAltLabel?: string;
   onChange: (value: string) => void;
 };
 
 export default function BlogRichTextEditor({
   value,
   placeholder,
+  imageAltPrompt = "Alt text for this image",
+  imageAltLabel = "Image alt text",
   onChange,
 }: BlogRichTextEditorProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const textAreaRef = useRef<HTMLTextAreaElement | null>(null);
+  const pendingSelectionRef = useRef<
+    | { mode: "visual"; from: number; to: number }
+    | { mode: "text"; start: number; end: number }
+    | null
+  >(null);
+  const activeImagePosRef = useRef<number | null>(null);
+  const [selectedImageAlt, setSelectedImageAlt] = useState("");
   const [isUploading, setIsUploading] = useState(false);
+  const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
+  const [editorMode, setEditorMode] = useState<"visual" | "text">("visual");
   const apiBase = import.meta.env.VITE_API_URL?.replace("/api", "") || "";
   const maxImageBytes = 5 * 1024 * 1024;
 
@@ -80,11 +96,21 @@ export default function BlogRichTextEditor({
     editorProps: {
       attributes: {
         class:
-          "min-h-[180px] max-h-[420px] overflow-y-auto rounded-lg border border-border bg-card px-4 py-3 text-sm leading-relaxed text-foreground focus:outline-none",
+          "min-h-[100vh] overflow-y-auto rounded-lg border border-border bg-card px-4 py-3 text-sm leading-relaxed text-foreground focus:outline-none",
       },
     },
     onUpdate: ({ editor }) => {
       onChange(editor.getHTML());
+    },
+    onSelectionUpdate: ({ editor }) => {
+      const selection = editor.state.selection;
+      if (editor.isActive("image")) {
+        activeImagePosRef.current = selection.from;
+        setSelectedImageAlt(editor.getAttributes("image").alt || "");
+      } else {
+        activeImagePosRef.current = null;
+        setSelectedImageAlt("");
+      }
     },
   });
 
@@ -96,6 +122,66 @@ export default function BlogRichTextEditor({
   }, [editor, value]);
 
   if (!editor) return null;
+
+  const captureSelection = () => {
+    if (editorMode === "text") {
+      const textarea = textAreaRef.current;
+      if (textarea) {
+        pendingSelectionRef.current = {
+          mode: "text",
+          start: textarea.selectionStart,
+          end: textarea.selectionEnd,
+        };
+        return;
+      }
+    }
+    const selection = editor.state.selection;
+    pendingSelectionRef.current = {
+      mode: "visual",
+      from: selection.from,
+      to: selection.to,
+    };
+  };
+
+  const insertImage = (src: string, alt: string) => {
+    const pending = pendingSelectionRef.current;
+    if (pending?.mode === "text") {
+      const imageHtml = `<img src="${src.replaceAll("&", "&amp;").replaceAll('"', "&quot;")}" alt="${alt.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")}">`;
+      const start = Math.min(pending.start, value.length);
+      const end = Math.min(pending.end, value.length);
+      const nextValue = `${value.slice(0, start)}${imageHtml}${value.slice(end)}`;
+      onChange(nextValue);
+      pendingSelectionRef.current = null;
+      requestAnimationFrame(() => {
+        textAreaRef.current?.focus();
+        textAreaRef.current?.setSelectionRange(start + imageHtml.length, start + imageHtml.length);
+      });
+      return;
+    }
+
+    const selection = pending?.mode === "visual"
+      ? {
+          from: Math.min(pending.from, editor.state.doc.content.size),
+          to: Math.min(pending.to, editor.state.doc.content.size),
+        }
+      : null;
+    const chain = editor.chain().focus();
+    if (selection) chain.setTextSelection(selection);
+    chain.setImage({ src, alt }).run();
+    pendingSelectionRef.current = null;
+  };
+
+  const updateSelectedImageAlt = (alt: string) => {
+    setSelectedImageAlt(alt);
+    const position = activeImagePosRef.current;
+    if (position === null) return;
+    editor.commands.command(({ tr, state }) => {
+      const node = state.doc.nodeAt(position);
+      if (!node || node.type.name !== "image") return false;
+      tr.setNodeMarkup(position, undefined, { ...node.attrs, alt });
+      return true;
+    });
+  };
 
   const setLink = () => {
     const isAllowedScheme = (value: string) => {
@@ -159,6 +245,8 @@ export default function BlogRichTextEditor({
       alert("Please select an image file.");
       return;
     }
+    const alt = window.prompt(imageAltPrompt, "");
+    if (alt === null) return;
 
     try {
       setIsUploading(true);
@@ -176,7 +264,7 @@ export default function BlogRichTextEditor({
         const fullUrl = data.url.startsWith("http")
           ? data.url
           : `${apiBase}${data.url}`;
-        editor?.chain().focus().setImage({ src: fullUrl }).run();
+        insertImage(fullUrl, alt);
       }
     } catch (error) {
       console.error("Image upload failed", error);
@@ -260,8 +348,42 @@ export default function BlogRichTextEditor({
   };
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap gap-1 rounded-lg border border-border bg-muted/60 px-2 py-2 dark:bg-muted/30">
+    <div className="space-y-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 border border-border bg-card px-2 py-2">
+        <button
+          type="button"
+          onMouseDown={event => event.preventDefault()}
+          onClick={() => {
+            captureSelection();
+            setMediaPickerOpen(true);
+          }}
+          className="inline-flex items-center gap-2 rounded-sm border border-border px-3 py-1.5 text-sm text-foreground hover:bg-muted/50"
+          aria-label="Add Media"
+        >
+          <Images className="h-4 w-4" /> Add Media
+        </button>
+        <div className="flex" role="tablist" aria-label="Editor mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={editorMode === "visual"}
+            onClick={() => setEditorMode("visual")}
+            className={`border border-border px-3 py-1.5 text-sm ${editorMode === "visual" ? "bg-muted font-medium text-foreground" : "bg-card text-muted-foreground"}`}
+          >
+            Visual
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={editorMode === "text"}
+            onClick={() => setEditorMode("text")}
+            className={`border border-l-0 border-border px-3 py-1.5 text-sm ${editorMode === "text" ? "bg-muted font-medium text-foreground" : "bg-card text-muted-foreground"}`}
+          >
+            Text
+          </button>
+        </div>
+      </div>
+      {editorMode === "visual" && <div className="flex flex-wrap gap-1 border-x border-b border-border bg-muted/60 px-2 py-2 dark:bg-muted/30">
         <button
           type="button"
           onClick={() => editor.chain().focus().toggleBold().run()}
@@ -367,7 +489,11 @@ export default function BlogRichTextEditor({
         <div className="w-px bg-border mx-1" />
         <button
           type="button"
-          onClick={() => fileInputRef.current?.click()}
+          onMouseDown={event => event.preventDefault()}
+          onClick={() => {
+            captureSelection();
+            fileInputRef.current?.click();
+          }}
           className={`p-2 rounded-md hover:bg-muted/80 dark:hover:bg-muted/40 ${
             isUploading ? "text-muted-foreground/60" : "text-muted-foreground"
           }`}
@@ -516,8 +642,41 @@ export default function BlogRichTextEditor({
             Uploading...
           </span>
         )}
-      </div>
-      <EditorContent editor={editor} />
+      </div>}
+      {editorMode === "visual" && editor.isActive("image") && (
+        <label className="flex items-center gap-3 border-x border-b border-border bg-muted/20 px-3 py-2 text-sm">
+          <span className="shrink-0 font-medium">{imageAltLabel}</span>
+          <input
+            aria-label={imageAltLabel}
+            value={selectedImageAlt}
+            onChange={event => updateSelectedImageAlt(event.target.value)}
+            className="min-w-0 flex-1 rounded border border-border bg-background px-2.5 py-1.5"
+            placeholder="Describe this image"
+          />
+        </label>
+      )}
+      {editorMode === "visual" ? (
+        <EditorContent editor={editor} />
+      ) : (
+        <textarea
+          ref={textAreaRef}
+          aria-label="Article HTML"
+          value={value}
+          onChange={event => onChange(event.target.value)}
+          spellCheck={false}
+          className="min-h-[100vh] w-full resize-y border-x border-b border-border bg-card px-4 py-3 font-mono text-sm leading-relaxed text-foreground focus:outline-none"
+        />
+      )}
+      <MediaPicker
+        open={mediaPickerOpen}
+        onClose={() => setMediaPickerOpen(false)}
+        onSelect={(url, media) => {
+          const src = url.startsWith("http") ? url : `${apiBase}${url}`;
+          const alt = media?.altText || media?.fileName?.replace(/\.[^.]+$/, "") || "";
+          insertImage(src, alt);
+          setMediaPickerOpen(false);
+        }}
+      />
     </div>
   );
 }

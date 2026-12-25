@@ -13,6 +13,7 @@ import {
   preLaunchReservations,
   productReviews,
   blogPosts,
+  blogCategories,
   blogComments,
   siteContent,
   mediaAssets,
@@ -1148,6 +1149,48 @@ export const getCommentById = async (id: string) => {
 };
 
 // BLOG QUERIES
+export const getBlogCategories = async () =>
+  db.select().from(blogCategories).orderBy(blogCategories.slug);
+
+export const getBlogCategoryBySlug = async (slug: string) =>
+  db.query.blogCategories.findFirst({ where: eq(blogCategories.slug, slug) });
+
+export const createBlogCategory = async (data: typeof blogCategories.$inferInsert) => {
+  const [category] = await db.insert(blogCategories).values(data).returning();
+  return category;
+};
+
+export const updateBlogCategory = async (
+  existingSlug: string,
+  data: typeof blogCategories.$inferInsert
+) => db.transaction(async tx => {
+  if (existingSlug !== data.slug) {
+    const posts = await tx.select({ id: blogPosts.id, categories: blogPosts.categories }).from(blogPosts);
+    for (const post of posts) {
+      if (post.categories.includes(existingSlug)) {
+        await tx.update(blogPosts)
+          .set({ categories: [...new Set(post.categories.map(category => category === existingSlug ? data.slug : category))] })
+          .where(eq(blogPosts.id, post.id));
+      }
+    }
+  }
+  const [category] = await tx.update(blogCategories).set(data).where(eq(blogCategories.slug, existingSlug)).returning();
+  return category;
+});
+
+export const deleteBlogCategory = async (slug: string) => db.transaction(async tx => {
+  const posts = await tx.select({ id: blogPosts.id, categories: blogPosts.categories }).from(blogPosts);
+  for (const post of posts) {
+    if (post.categories.includes(slug)) {
+      await tx.update(blogPosts)
+        .set({ categories: post.categories.filter(category => category !== slug) })
+        .where(eq(blogPosts.id, post.id));
+    }
+  }
+  const [category] = await tx.delete(blogCategories).where(eq(blogCategories.slug, slug)).returning();
+  return category;
+});
+
 export const createBlogPost = async (data: NewBlogPost) => {
   const [post] = await db.insert(blogPosts).values(data).returning();
   return post;
@@ -1160,6 +1203,7 @@ type BlogListFilters = {
   page?: number;
   limit?: number;
   search?: string;
+  category?: string;
 };
 
 export const getBlogPostsPaginated = async (filters: BlogListFilters = {}) => {
@@ -1175,6 +1219,7 @@ export const getBlogPostsPaginated = async (filters: BlogListFilters = {}) => {
     !includeDrafts ? eq(blogPosts.status, "published") : undefined,
     status ? eq(blogPosts.status, status) : undefined,
     featured !== undefined ? eq(blogPosts.featured, featured) : undefined,
+    filters.category ? sql`${blogPosts.categories} @> ${JSON.stringify([filters.category])}::jsonb` : undefined,
     searchTerm
       ? sql`(
           lower(${blogPosts.slug}) like ${"%" + searchTerm + "%"} or

@@ -25,6 +25,12 @@ const parseJSON = <T>(value: unknown, fallback: T): T => {
   return value as T;
 };
 
+const parseStringArray = (value: unknown): string[] => {
+  const parsed = parseJSON<unknown>(value, []);
+  if (!Array.isArray(parsed)) return [];
+  return [...new Set(parsed.filter((item): item is string => typeof item === "string").map(item => item.trim()).filter(Boolean))];
+};
+
 const slugify = (value: string) =>
   value
     .toLowerCase()
@@ -67,6 +73,7 @@ export const getAllBlogPosts = async (_req: Request, res: Response) => {
         ? (_req.query.status as "draft" | "published")
         : undefined;
     const search = asQueryString(_req.query.search);
+    const category = asQueryString(_req.query.category);
     const featured =
       _req.query.featured === undefined
         ? undefined
@@ -79,6 +86,7 @@ export const getAllBlogPosts = async (_req: Request, res: Response) => {
       page,
       limit,
       search,
+      category,
     });
 
     res.status(200).json(result);
@@ -112,6 +120,86 @@ export const getBlogPostBySlug = async (req: Request, res: Response) => {
   }
 };
 
+const localizedText = (value: unknown) => {
+  const parsed = parseJSON<Record<string, string>>(value, { en: "", fa: "", ps: "" });
+  return { en: parsed.en ?? "", fa: parsed.fa ?? "", ps: parsed.ps ?? "" };
+};
+
+export const getBlogCategories = async (_req: Request, res: Response) => {
+  try {
+    res.status(200).json(await queries.getBlogCategories());
+  } catch (error) {
+    console.error("Error getting blog categories:", error);
+    res.status(500).json({ error: "Failed to get blog categories" });
+  }
+};
+
+export const createBlogCategory = async (req: Request, res: Response) => {
+  try {
+    const name = localizedText(req.body.name);
+    const slug = slugify(typeof req.body.slug === "string" && req.body.slug.trim() ? req.body.slug : name.en);
+    if (!slug || !Object.values(name).some(value => value.trim())) {
+      return res.status(400).json({ error: "A category name and slug are required" });
+    }
+    if (await queries.getBlogCategoryBySlug(slug)) {
+      return res.status(409).json({ error: "Category slug already exists" });
+    }
+    const category = await queries.createBlogCategory({
+      slug,
+      name,
+      description: localizedText(req.body.description),
+      seoTitle: localizedText(req.body.seoTitle),
+      seoDescription: localizedText(req.body.seoDescription),
+      focusKeyphrase: localizedText(req.body.focusKeyphrase),
+    });
+    res.status(201).json(category);
+  } catch (error) {
+    console.error("Error creating blog category:", error);
+    res.status(500).json({ error: "Failed to create blog category" });
+  }
+};
+
+export const updateBlogCategory = async (req: Request, res: Response) => {
+  try {
+    const existingSlug = getId(req.params.slug);
+    if (!(await queries.getBlogCategoryBySlug(existingSlug))) {
+      return res.status(404).json({ error: "Blog category not found" });
+    }
+    const name = localizedText(req.body.name);
+    const slug = slugify(typeof req.body.slug === "string" && req.body.slug.trim() ? req.body.slug : name.en);
+    if (!slug || !Object.values(name).some(value => value.trim())) {
+      return res.status(400).json({ error: "A category name and slug are required" });
+    }
+    const collision = await queries.getBlogCategoryBySlug(slug);
+    if (collision && slug !== existingSlug) {
+      return res.status(409).json({ error: "Category slug already exists" });
+    }
+    const category = await queries.updateBlogCategory(existingSlug, {
+      slug,
+      name,
+      description: localizedText(req.body.description),
+      seoTitle: localizedText(req.body.seoTitle),
+      seoDescription: localizedText(req.body.seoDescription),
+      focusKeyphrase: localizedText(req.body.focusKeyphrase),
+    });
+    res.status(200).json(category);
+  } catch (error) {
+    console.error("Error updating blog category:", error);
+    res.status(500).json({ error: "Failed to update blog category" });
+  }
+};
+
+export const deleteBlogCategory = async (req: Request, res: Response) => {
+  try {
+    const deleted = await queries.deleteBlogCategory(getId(req.params.slug));
+    if (!deleted) return res.status(404).json({ error: "Blog category not found" });
+    res.status(200).json({ message: "Blog category deleted" });
+  } catch (error) {
+    console.error("Error deleting blog category:", error);
+    res.status(500).json({ error: "Failed to delete blog category" });
+  }
+};
+
 // -------------------------
 // CREATE BLOG POST (admin only)
 // -------------------------
@@ -127,6 +215,9 @@ export const createBlogPost = async (req: Request, res: Response) => {
       excerpt,
       content,
       imageUrl,
+      imageAlt,
+      categories,
+      tags,
       slug,
       authorName,
       status,
@@ -163,6 +254,11 @@ export const createBlogPost = async (req: Request, res: Response) => {
       fa: "",
       ps: "",
     });
+    const parsedImageAlt = parseJSON<Record<string, string>>(imageAlt, {
+      en: "",
+      fa: "",
+      ps: "",
+    });
     if (
       !hasLocaleValue(parsedTitle) ||
       !hasLocaleValue(parsedExcerpt) ||
@@ -191,6 +287,9 @@ export const createBlogPost = async (req: Request, res: Response) => {
       excerpt: parsedExcerpt,
       content: parsedContent,
       imageUrl: uploadedImageUrl ?? imageUrl,
+      imageAlt: parsedImageAlt,
+      categories: parseStringArray(categories),
+      tags: parseStringArray(tags),
       authorName,
       featured: featured === true || featured === "true" || featured === "1",
       status: status ?? "published",
@@ -220,6 +319,9 @@ export const updateBlogPost = async (req: Request, res: Response) => {
       excerpt,
       content,
       imageUrl,
+      imageAlt,
+      categories,
+      tags,
       slug,
       authorName,
       status,
@@ -288,6 +390,11 @@ export const updateBlogPost = async (req: Request, res: Response) => {
         ? parseJSON<Record<string, string>>(content, { en: "", fa: "", ps: "" })
         : undefined,
       imageUrl: uploadedImageUrl ?? imageUrl,
+      imageAlt: imageAlt
+        ? parseJSON<Record<string, string>>(imageAlt, { en: "", fa: "", ps: "" })
+        : undefined,
+      categories: categories === undefined ? undefined : parseStringArray(categories),
+      tags: tags === undefined ? undefined : parseStringArray(tags),
       authorName,
       featured:
         featured === undefined

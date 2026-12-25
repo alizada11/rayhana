@@ -16,7 +16,12 @@ import {
   updateBlogComment,
   deleteBlogComment,
   approveBlogComment,
+  getBlogCategories,
+  createBlogCategory,
+  updateBlogCategory,
+  deleteBlogCategory,
   type BlogListParams,
+  type BlogCategory,
 } from "@/lib/api";
 
 export type ID = string | number;
@@ -62,6 +67,41 @@ export interface DeleteBlogCommentVariables {
   blogId: ID;
   commentId: ID;
 }
+
+export const useBlogCategories = () => useQuery<BlogCategory[]>({
+  queryKey: ["blogCategories"],
+  queryFn: getBlogCategories,
+});
+
+export const useCreateBlogCategory = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createBlogCategory,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["blogCategories"] }),
+  });
+};
+
+export const useUpdateBlogCategory = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updateBlogCategory,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["blogCategories"] });
+      queryClient.invalidateQueries({ queryKey: ["blogs"] });
+    },
+  });
+};
+
+export const useDeleteBlogCategory = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteBlogCategory,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["blogCategories"] });
+      queryClient.invalidateQueries({ queryKey: ["blogs"] });
+    },
+  });
+};
 
 export const useBlogs = (
   params: BlogListParams,

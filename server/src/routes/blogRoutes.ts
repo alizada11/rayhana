@@ -26,6 +26,11 @@ router.get(
   blogCommentController.listAllComments
 );
 
+router.get("/categories", blogController.getBlogCategories);
+router.post("/categories", requireAuth(), requireAdmin, blogController.createBlogCategory);
+router.put("/categories/:slug", requireAuth(), requireAdmin, blogController.updateBlogCategory);
+router.delete("/categories/:slug", requireAuth(), requireAdmin, blogController.deleteBlogCategory);
+
 // POST /api/blogs/uploads => Upload blog content image (admin only)
 router.post(
   "/uploads",

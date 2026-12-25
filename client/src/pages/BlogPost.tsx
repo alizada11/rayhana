@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import Comments from "@/components/Comments";
 import { motion } from "framer-motion";
-import { useBlogBySlug } from "@/hooks/useBlogs";
+import { useBlogBySlug, useBlogCategories } from "@/hooks/useBlogs";
 import SeoTags from "@/components/SeoTags";
 import { useState } from "react";
 import {
@@ -30,6 +30,7 @@ export default function BlogPost() {
   const [shareOpen, setShareOpen] = useState(false);
 
   const { data: post, isLoading } = useBlogBySlug(params?.slug);
+  const { data: blogCategories = [] } = useBlogCategories();
 
   const cleanHtml = (value: string) => sanitizeHtml(decodeHtml(value));
 
@@ -254,6 +255,15 @@ export default function BlogPost() {
                 )}
               </div>
             </div>
+            {(post.categories ?? []).length > 0 && (
+              <div className="mt-5 flex flex-wrap gap-2">
+                {post.categories.map((slug: string) => {
+                  const category = blogCategories.find(item => item.slug === slug);
+                  if (!category) return null;
+                  return <Link key={slug} href={`/blog/category/${slug}`} className="rounded-full border border-primary/30 bg-background/70 px-3 py-1 text-sm text-primary hover:bg-background">{category.name?.[currentLang] || category.name?.en || slug}</Link>;
+                })}
+              </div>
+            )}
           </div>
         </div>
       </div>

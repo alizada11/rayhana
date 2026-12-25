@@ -5,7 +5,7 @@ import { X, Upload, Check } from "lucide-react";
 type MediaPickerProps = {
   open: boolean;
   onClose: () => void;
-  onSelect: (url: string) => void;
+  onSelect: (url: string, media?: { altText?: string; fileName?: string }) => void;
   accept?: "image" | "video" | "both";
 };
 
@@ -93,7 +93,12 @@ export default function MediaPicker({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => onSelect(resolveUrl(item.url))}
+                onClick={() =>
+                  onSelect(resolveUrl(item.url), {
+                    altText: item.altText || "",
+                    fileName: item.fileName || "",
+                  })
+                }
                 className="group border border-border rounded-xl overflow-hidden text-left hover:ring-2 hover:ring-primary transition-all bg-card"
                 title="Select"
               >

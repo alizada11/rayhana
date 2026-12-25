@@ -36,12 +36,23 @@ export interface CommentData {
 
 export type BlogPostData = FormData;
 
+export type LocalizedBlogText = Record<"en" | "fa" | "ps", string>;
+export interface BlogCategory {
+  slug: string;
+  name: LocalizedBlogText;
+  description: LocalizedBlogText;
+  seoTitle: LocalizedBlogText;
+  seoDescription: LocalizedBlogText;
+  focusKeyphrase: LocalizedBlogText;
+}
+
 export interface BlogListParams {
   page?: number;
   limit?: number;
   featured?: boolean;
   status?: "draft" | "published";
   search?: string;
+  category?: string;
 }
 
 export interface UpdateBlogPostParams {
@@ -434,9 +445,36 @@ export const getBlogPosts = async (params: BlogListParams = {}) => {
   }
   if (params.status) searchParams.set("status", params.status);
   if (params.search) searchParams.set("search", params.search.trim());
+  if (params.category) searchParams.set("category", params.category);
 
   const query = searchParams.toString();
   const { data } = await api.get(`/blogs${query ? `?${query}` : ""}`);
+  return data;
+};
+
+export const getBlogCategories = async () => {
+  const { data } = await api.get<BlogCategory[]>("/blogs/categories");
+  return data;
+};
+
+export const createBlogCategory = async (category: Omit<BlogCategory, "slug"> & { slug?: string }) => {
+  const { data } = await api.post<BlogCategory>("/blogs/categories", category);
+  return data;
+};
+
+export const updateBlogCategory = async ({
+  currentSlug,
+  category,
+}: {
+  currentSlug: string;
+  category: BlogCategory;
+}) => {
+  const { data } = await api.put<BlogCategory>(`/blogs/categories/${encodeURIComponent(currentSlug)}`, category);
+  return data;
+};
+
+export const deleteBlogCategory = async (slug: string) => {
+  const { data } = await api.delete(`/blogs/categories/${encodeURIComponent(slug)}`);
   return data;
 };
 

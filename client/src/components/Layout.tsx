@@ -1,7 +1,7 @@
 import { ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useSearch } from "wouter";
-import { ArrowUpRight, Menu, X, Globe, Moon, Percent, Sun } from "lucide-react";
+import { ArrowUpRight, Menu, X, Globe, Moon, Sun } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { useContent } from "@/hooks/useContent";
@@ -28,7 +28,6 @@ export default function Layout({ children }: LayoutProps) {
   const search = useSearch();
   const isHome = location === "/";
   const localizedPath = stripLocaleFromPath(location).path;
-  const isYalda = localizedPath === "/yalda";
   const isBlackFriday = localizedPath === "/black-friday";
   const { data: settingsContent } = useContent("settings");
   const [footerLogoBroken, setFooterLogoBroken] = useState(false);
@@ -39,25 +38,6 @@ export default function Layout({ children }: LayoutProps) {
   const langCode = normalizeLocale(i18n.language || i18n.resolvedLanguage);
   const isRTL = ["fa", "ps"].includes(langCode);
   const currentLang = langCode;
-  const yaldaPromoCopy = {
-    en: {
-      badge: "YALDA OFFERS",
-      message: "Explore the Yalda discounts and discover your offer",
-      action: "See offers",
-    },
-    fa: {
-      badge: "پیشنهادهای یلدا",
-      message: "تخفیف‌های یلدایی را ببینید و پیشنهادتان را پیدا کنید",
-      action: "دیدن پیشنهادها",
-    },
-    ps: {
-      badge: "د یلدا وړاندیزونه",
-      message: "د یلدا تخفیفونه وګورئ او خپل وړاندیز ومومئ",
-      action: "وړاندیزونه وګورئ",
-    },
-  }[currentLang];
-  const yaldaPromoHref = `~${withLocalePath("/yalda", currentLang)}`;
-
   const apiBase = import.meta.env.VITE_API_URL?.replace(/\/api$/, "") || "";
   const resolveAsset = (url?: string) => {
     if (!url) return "";
@@ -283,24 +263,6 @@ gtag('config', '${gaMeasurementId}');`;
               : "border-b bg-background/70 backdrop-blur-md supports-[backdrop-filter]:bg-background/50 shadow-sm"
         )}
       >
-        {!isYalda && (
-          <Link
-            href={yaldaPromoHref}
-            dir={isRTL ? "rtl" : "ltr"}
-            aria-label={`${yaldaPromoCopy.badge}: ${yaldaPromoCopy.message}`}
-            className="flex min-h-11 w-full items-center justify-center gap-x-2 gap-y-1 bg-[#5B1028] px-3 py-2 text-center text-xs font-medium text-[#FFF8EE] transition-colors hover:bg-[#701638] sm:gap-x-3 sm:text-sm"
-          >
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#D5A85F] px-2.5 py-1 text-[10px] font-bold tracking-wide text-[#4A1025] sm:text-xs">
-              <Percent className="h-3.5 w-3.5" aria-hidden="true" />
-              {yaldaPromoCopy.badge}
-            </span>
-            <span>{yaldaPromoCopy.message}</span>
-            <span className="yalda-promo-action inline-flex shrink-0 items-center gap-1 font-semibold text-[#F2D28F] underline underline-offset-4">
-              {yaldaPromoCopy.action}
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </span>
-          </Link>
-        )}
         <div className="container flex h-16 items-center justify-between">
           {/* Logo */}
           <Link

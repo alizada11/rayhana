@@ -3,6 +3,7 @@ import DashboardLayout from "./DashboardLayout";
 import Dashboard from "@/pages/Dashboard";
 import DashboardContent from "@/pages/DashboardContent";
 import DashboardBlogs from "@/pages/DashboardBlogs";
+import DashboardBlogCategories from "@/pages/DashboardBlogCategories";
 import DashboardProducts from "@/pages/DashboardProducts";
 import DashboardGallery from "@/pages/DashboardGallery";
 import DashboardBlogComments from "@/pages/DashboardBlogComments";
@@ -16,6 +17,7 @@ import DashboardWorldCupCampaign from "@/pages/DashboardWorldCupCampaign";
 import DashboardCampaigns from "@/pages/DashboardCampaigns";
 import DashboardYalda from "@/pages/DashboardYalda";
 import DashboardCommunityResponses from "@/pages/DashboardCommunityResponses";
+import DashboardBlogEditor from "@/pages/DashboardBlogEditor";
 import { useAuth } from "@/lib/auth";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useRef } from "react";
@@ -76,6 +78,9 @@ export default function DashboardShell() {
           path="/dashboard/rayhana-table"
           component={DashboardCommunityResponses}
         />
+        <Route path="/dashboard/blogs/new" component={DashboardBlogEditor} />
+        <Route path="/dashboard/blogs/:id/edit" component={DashboardBlogEditor} />
+        <Route path="/dashboard/blog-categories" component={DashboardBlogCategories} />
         <Route path="/dashboard/blogs" component={DashboardBlogs} />
         <Route path="/dashboard/comments" component={DashboardBlogComments} />
         <Route path="/dashboard/media" component={DashboardMedia} />

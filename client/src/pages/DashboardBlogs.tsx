@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useBlogs, useDeleteBlog } from "@/hooks/useBlogs";
 import {
   Search,
@@ -15,14 +15,10 @@ import { Link } from "wouter";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ConfirmProvider";
 
-const BlogForm = lazy(() => import("@/components/BlogForm"));
-
 const getTitle = (post: any) =>
   post.title?.en || post.title?.fa || post.title?.ps || post.slug || "Blog post";
 
 function DashboardBlogs() {
-  const [editingPost, setEditingPost] = useState<any | null>(null);
-  const [showForm, setShowForm] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<
     "all" | "published" | "draft"
@@ -47,7 +43,7 @@ function DashboardBlogs() {
     return () => clearTimeout(id);
   }, [searchTerm]);
 
-  const { data, isLoading } = useBlogs({
+  const { data, isLoading, isError } = useBlogs({
     page: currentPage,
     limit: itemsPerPage,
     status: statusFilter === "all" ? undefined : statusFilter,
@@ -64,16 +60,6 @@ function DashboardBlogs() {
   };
   const posts = data?.items ?? [];
   const totalPages = data?.totalPages ?? 1;
-
-  const handleEdit = (post: any) => {
-    setEditingPost(post);
-    setShowForm(true);
-  };
-
-  const handleAdd = () => {
-    setEditingPost(null);
-    setShowForm(true);
-  };
 
   const handleDelete = async (id: string) => {
     const ok = await confirm({
@@ -117,13 +103,11 @@ function DashboardBlogs() {
           <h1 className="text-2xl font-serif font-bold text-foreground">Blogs</h1>
           <p className="text-sm text-muted-foreground">Create and manage blog posts</p>
         </div>
-        <button
-          onClick={handleAdd}
-          className="inline-flex items-center gap-2 bg-primary text-white px-4 py-3 rounded-lg hover:bg-primary/90 transition-colors font-medium"
-        >
-          <Plus className="w-5 h-5" />
-          Add New Post
-        </button>
+        <Link href="/dashboard/blogs/new">
+          <button className="inline-flex items-center gap-2 bg-primary text-white px-4 py-3 rounded-lg hover:bg-primary/90 transition-colors font-medium">
+            <Plus className="w-5 h-5" /> Add New Post
+          </button>
+        </Link>
       </div>
 
       {/* Search & Filter Bar */}
@@ -190,6 +174,17 @@ function DashboardBlogs() {
           </p>
         </div>
       </div>
+
+      {isError && !data && (
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+          Could not load blog posts. Check the server and database migration, then refresh.
+        </p>
+      )}
+      {isError && data && (
+        <p role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-4 text-sm text-muted-foreground">
+          Could not refresh the blog list. Showing the posts already loaded.
+        </p>
+      )}
 
       {/* Mobile cards */}
       <div className="grid grid-cols-1 gap-3 md:hidden">
@@ -275,7 +270,13 @@ function DashboardBlogs() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {posts.length > 0 ? (
+              {isError && !data ? (
+                <tr>
+                  <td colSpan={5} className="px-6 py-12 text-center text-destructive">
+                    Blog posts could not be loaded. Check the alert above, then refresh.
+                  </td>
+                </tr>
+              ) : posts.length > 0 ? (
                 posts.map(post => (
                   <tr
                     key={post.id}
@@ -335,13 +336,14 @@ function DashboardBlogs() {
                             <Eye className="w-4 h-4" />
                           </button>
                         </Link>
-                        <button
-                          onClick={() => handleEdit(post)}
-                          className="p-2 text-muted-foreground hover:text-yellow-600 hover:bg-yellow-50 rounded-lg transition-colors"
-                          title="Edit"
-                        >
-                          <Edit className="w-4 h-4" />
-                        </button>
+                        <Link href={`/dashboard/blogs/${post.id}/edit`}>
+                          <button
+                            className="p-2 text-muted-foreground hover:text-yellow-600 hover:bg-yellow-50 rounded-lg transition-colors"
+                            title="Edit"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </button>
+                        </Link>
                         <button
                           onClick={() => handleDelete(String(post.id))}
                           className="p-2 text-muted-foreground hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
@@ -373,13 +375,11 @@ function DashboardBlogs() {
                       {!searchTerm &&
                         statusFilter === "all" &&
                         featuredFilter === "all" && (
-                          <button
-                            onClick={handleAdd}
-                            className="mt-4 inline-flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors"
-                          >
-                            <Plus className="w-4 h-4" />
-                            Add New Post
-                          </button>
+                          <Link href="/dashboard/blogs/new">
+                            <button className="mt-4 inline-flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors">
+                              <Plus className="w-4 h-4" /> Add New Post
+                            </button>
+                          </Link>
                         )}
                     </div>
                   </td>
@@ -441,18 +441,6 @@ function DashboardBlogs() {
         </div>
       )}
 
-      {/* Modals */}
-      {showForm && (
-        <Suspense
-          fallback={
-            <div className="rounded-lg border border-dashed border-border/60 bg-muted/40 p-6 text-sm text-muted-foreground">
-              Loading editor...
-            </div>
-          }
-        >
-          <BlogForm post={editingPost} onClose={() => setShowForm(false)} />
-        </Suspense>
-      )}
     </div>
   );
 }

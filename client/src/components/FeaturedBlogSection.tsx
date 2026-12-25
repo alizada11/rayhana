@@ -63,6 +63,7 @@ export default function FeaturedBlogSection({
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         {posts.map((post, index) => {
           const title = post.title?.[currentLang] || post.title?.en || "";
+          const imageAlt = post.imageAlt?.[currentLang] || title;
           const excerpt = post.excerpt?.[currentLang] || post.excerpt?.en || "";
           const image = post.imageUrl || "";
           return (
@@ -75,7 +76,7 @@ export default function FeaturedBlogSection({
                   <img
                     loading={index === 0 ? "eager" : "lazy"}
                     src={resolveImageUrl(image)}
-                    alt={title}
+                    alt={imageAlt}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                   />
                   <div className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-background/90 px-3 py-1 text-xs font-medium text-primary shadow">

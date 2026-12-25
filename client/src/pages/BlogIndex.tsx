@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar, User, Star, ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
-import { useBlogs } from "@/hooks/useBlogs";
+import { useBlogCategories, useBlogs } from "@/hooks/useBlogs";
 import { useEffect, useMemo, useState } from "react";
 import SeoTags from "@/components/SeoTags";
 
@@ -13,6 +13,7 @@ export default function BlogIndex() {
   const [page, setPage] = useState(1);
   const pageSize = 9;
   const { data, isLoading } = useBlogs({ page, limit: pageSize });
+  const { data: categories = [] } = useBlogCategories();
   const apiBase = import.meta.env.VITE_API_URL?.replace("/api", "") || "";
   const isRTL = ["fa", "ps"].includes(i18n.language);
 
@@ -75,6 +76,7 @@ export default function BlogIndex() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {posts.map((post: any, index: number) => {
               const title = post.title?.[currentLang] || post.title?.en || "";
+              const imageAlt = post.imageAlt?.[currentLang] || title;
               const excerpt =
                 post.excerpt?.[currentLang] || post.excerpt?.en || "";
               return (
@@ -90,7 +92,7 @@ export default function BlogIndex() {
                         <img
                           loading={index === 0 ? "eager" : "lazy"}
                           src={resolveImageUrl(post.imageUrl)}
-                          alt={title}
+                          alt={imageAlt}
                           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
@@ -144,6 +146,15 @@ export default function BlogIndex() {
                       </CardContent>
                     </Card>
                   </Link>
+                  {(post.categories ?? []).length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {post.categories.map((slug: string) => {
+                        const category = categories.find(item => item.slug === slug);
+                        if (!category) return null;
+                        return <Link key={slug} href={`/blog/category/${slug}`} className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:border-primary hover:text-primary">{category.name?.[currentLang] || category.name?.en || slug}</Link>;
+                      })}
+                    </div>
+                  )}
                 </motion.div>
               );
             })}

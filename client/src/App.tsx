@@ -20,6 +20,7 @@ const LazyToaster = lazy(() =>
 const DashboardShell = lazy(() => import("@/components/DashboardShell"));
 const Home = lazy(() => import("@/pages/Home"));
 const BlogIndex = lazy(() => import("@/pages/BlogIndex"));
+const BlogCategory = lazy(() => import("@/pages/BlogCategory"));
 const BlogPost = lazy(() => import("@/pages/BlogPost"));
 const Products = lazy(() => import("./pages/Products"));
 const About = lazy(() => import("./pages/About"));
@@ -71,6 +72,12 @@ function PublicRoutes() {
         <Route path="/">
           <Layout>
             <Home />
+          </Layout>
+        </Route>
+
+        <Route path="/blog/category/:slug">
+          <Layout>
+            <BlogCategory />
           </Layout>
         </Route>
 
@@ -168,6 +175,12 @@ function PublicRoutes() {
 
         {/* Dashboard group */}
         <Route path="/dashboard">
+          <DashboardShell />
+        </Route>
+        <Route path="/dashboard/blogs/:id/edit">
+          <DashboardShell />
+        </Route>
+        <Route path="/dashboard/blogs/:rest*">
           <DashboardShell />
         </Route>
         <Route path="/dashboard/:rest*">

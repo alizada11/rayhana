@@ -565,6 +565,12 @@ export const blogPosts = pgTable("blog_posts", {
   excerpt: jsonb("excerpt").$type<Record<string, string>>().notNull(),
   content: jsonb("content").$type<Record<string, string>>().notNull(),
   imageUrl: text("image_url").notNull(),
+  imageAlt: jsonb("image_alt")
+    .$type<Record<string, string>>()
+    .notNull()
+    .default({ en: "", fa: "", ps: "" }),
+  categories: jsonb("categories").$type<string[]>().notNull().default([]),
+  tags: jsonb("tags").$type<string[]>().notNull().default([]),
   authorName: text("author_name"),
   featured: boolean("featured").notNull().default(false),
   status: blogStatusEnum("status").notNull().default("published"),
@@ -579,6 +585,17 @@ export const blogPosts = pgTable("blog_posts", {
   publishedAt: timestamp("published_at", { mode: "date" })
     .notNull()
     .defaultNow(),
+});
+
+export const blogCategories = pgTable("blog_categories", {
+  slug: text("slug").primaryKey(),
+  name: jsonb("name").$type<Record<string, string>>().notNull(),
+  description: jsonb("description").$type<Record<string, string>>().notNull().default({ en: "", fa: "", ps: "" }),
+  seoTitle: jsonb("seo_title").$type<Record<string, string>>().notNull().default({ en: "", fa: "", ps: "" }),
+  seoDescription: jsonb("seo_description").$type<Record<string, string>>().notNull().default({ en: "", fa: "", ps: "" }),
+  focusKeyphrase: jsonb("focus_keyphrase").$type<Record<string, string>>().notNull().default({ en: "", fa: "", ps: "" }),
+  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
 
 export const blogComments = pgTable(
