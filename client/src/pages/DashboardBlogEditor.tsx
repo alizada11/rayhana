@@ -1,10 +1,19 @@
-import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useState,
+  type Dispatch,
+  type FormEvent,
+  type SetStateAction,
+} from "react";
 import { useLocation, useRoute } from "wouter";
 import { ArrowLeft, Image as ImageIcon, Loader2, Plus, Star, X } from "lucide-react";
 import { toast } from "sonner";
-import BlogRichTextEditor from "@/components/BlogRichTextEditor";
 import MediaPicker from "@/components/MediaPicker";
 import { useBlogBySlug, useBlogCategories, useCreateBlog, useUpdateBlog } from "@/hooks/useBlogs";
+
+const BlogRichTextEditor = lazy(() => import("@/components/BlogRichTextEditor"));
 
 const languages = ["en", "fa", "ps"] as const;
 type Language = (typeof languages)[number];
@@ -166,13 +175,21 @@ function EditorForm({ post }: { post?: any }) {
               <div className="space-y-4 p-3 sm:p-4" role="tabpanel" lang={language} dir={language === "en" ? "ltr" : "rtl"}>
                 <div className="space-y-2">
                   <span className="text-sm font-medium">Article · {languageNames[language]}</span>
-                  <BlogRichTextEditor
-                    value={content[language]}
-                    onChange={value => updateLocalized(setContent, value)}
-                    placeholder={`Write the ${languageNames[language]} article…`}
-                    imageAltPrompt={`Alt text for this image in ${languageNames[language]}`}
-                    imageAltLabel={`Image alt text · ${languageNames[language]}`}
-                  />
+                  <Suspense
+                    fallback={
+                      <div className="min-h-[180px] rounded-lg border border-dashed border-border/60 bg-muted/40 p-4 text-sm text-muted-foreground">
+                        Loading editor...
+                      </div>
+                    }
+                  >
+                    <BlogRichTextEditor
+                      value={content[language]}
+                      onChange={value => updateLocalized(setContent, value)}
+                      placeholder={`Write the ${languageNames[language]} article…`}
+                      imageAltPrompt={`Alt text for this image in ${languageNames[language]}`}
+                      imageAltLabel={`Image alt text · ${languageNames[language]}`}
+                    />
+                  </Suspense>
                 </div>
                 <label className="block space-y-2 border-t border-border pt-4">
                   <span className="text-sm font-medium">Excerpt · {languageNames[language]}</span>
